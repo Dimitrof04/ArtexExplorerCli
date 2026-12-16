@@ -252,6 +252,10 @@ impl App {
         }
     }
 
+    pub fn open_disklist(&mut self) {
+        self.mode = Mode::Menu(menu::open_menu_disk()); 
+    }
+
     /// Executa a opção escolhida em um menu.
     pub fn run_action(&mut self, action: Action) {
         match action {
@@ -315,6 +319,9 @@ impl App {
                         .map_err(|e| e.to_string())
                 });
             }
+            Action::Go_to_dir(p) => {
+                InputAction::Go_to_dir(p);
+            }
         }
     }
 
@@ -372,7 +379,7 @@ impl App {
                 let new_path = self.cwd.join(text);
                 if new_path.is_dir() {
                     self.cwd = new_path;
-                    self.scroll = 0;
+                    self.scroll = 0;    
                     self.reload(None);
                     self.status.clear();
                 } else {

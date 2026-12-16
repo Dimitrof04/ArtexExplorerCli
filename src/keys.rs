@@ -3,11 +3,7 @@
 use crossterm::event::{KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
 
 use crate::{
-    app::{App, InputAction, Mode},
-    editor::EditorEvent,
-    fsops, menu,
-    menu::MenuResult,
-    safe,
+    app::{App, InputAction, Mode}, editor::EditorEvent, fsops, menu::{self, Action, MenuResult}, safe,
 };
 
 impl App {
@@ -130,9 +126,6 @@ impl App {
                     };
                 }
             }
-            KeyCode::Char('G') => {
-                
-            }
             KeyCode::Char('d' | 'D') => {
                 if let Some(e) = self.current() {
                     self.mode = Mode::Confirm {
@@ -184,6 +177,7 @@ impl App {
                     };
                 }
             }
+            KeyCode::Char('G') => self.open_disklist(),
             KeyCode::Char('v' | 'V') => self.paste(),
             _ => {}
         }

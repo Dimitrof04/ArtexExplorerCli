@@ -1,10 +1,10 @@
 //! Menus de escolha (abrir arquivo, empacotar) e as ações que eles disparam.
-
-use std::path::{Path, PathBuf};
-
 use crossterm::event::{KeyCode, KeyEvent};
+use std::path::{Path, PathBuf};
+use sysinfo::Disks;
 
 use crate::{
+    app::InputAction,
     archive::{self, Kind},
     open,
 };
@@ -17,6 +17,7 @@ pub enum Action {
     Run(PathBuf),
     Pack(PathBuf, Kind),
     Unpack(PathBuf),
+    Go_to_dir(PathBuf),
 }
 
 pub struct Item {
@@ -83,14 +84,26 @@ pub fn open_menu_file(path: &Path) -> Menu {
         add("Executar", Action::Run(p.clone()));
     }
     if archive::is_archive(path) {
-        add("Descompactar aqui (cria uma pasta)", Action::Unpack(p.clone()));
+        add(
+            "Descompactar aqui (cria uma pasta)",
+            Action::Unpack(p.clone()),
+        );
     }
-    add("Abrir no programa padrão do sistema", Action::System(p.clone()));
+    add(
+        "Abrir no programa padrão do sistema",
+        Action::System(p.clone()),
+    );
     if open::nano_available() {
         add("Abrir no nano", Action::Nano(p.clone()));
     }
-    add("Editor nativo — ReadOnly (só leitura)", Action::Native(p.clone(), true));
-    add("Editor nativo — Write+Read (ler e editar)", Action::Native(p.clone(), false));
+    add(
+        "Editor nativo — ReadOnly (só leitura)",
+        Action::Native(p.clone(), true),
+    );
+    add(
+        "Editor nativo — Write+Read (ler e editar)",
+        Action::Native(p.clone(), false),
+    );
     Menu {
         title: format!("Abrir \"{}\"", name_of(path)),
         items,
@@ -98,21 +111,39 @@ pub fn open_menu_file(path: &Path) -> Menu {
     }
 }
 
-//pub fn open_menu_disk(path: &Path) -> Menu {
-//    let p = path.to_path_buf();
-//    let mut items = Vec::new();
-//    let mut add = |label: &str, action: Action| {
-//        items.push(Item {
-//            label: label.to_string(),
-//            action,
-//        })
-//    };
-//
-//    for (i, &item) in .iter().enumerate() {
-//        add("");
-//    }
-//}
+pub fn open_menu_disk() -> Menu {
+    let mut items = Vec::new();
+    let mut add = |label: &str, action: Action| {
+        items.push(Item {
+            label: label.to_string(),
+            action,
+        });
+    };
 
+    let mut partition_list: Vec<PathBuf> = Vec::new();
+
+    if let Ok(disks) = Disks::new_with_refreshed_list() {
+        for disk in &disks {
+            partition_list.push(disk.mount_point().to_path_buf());
+        }
+    }
+
+    partition_list.sort();
+    partition_list.dedup();
+
+    for (i, item) in partition_list.iter().enumerate() {
+        add(
+            &format!("Partição {}: {}", i + 1, item.display()),
+            Action::Go_to_dir(item.clone())
+        );
+    }
+
+    Menu {
+        title: "Abrir Particao : ".into(),
+        items,
+        sel: 0,
+    }
+}
 /// Menu do Z (empacotar / descompactar).
 pub fn archive_menu(path: &Path) -> Menu {
     let p = path.to_path_buf();
@@ -136,4 +167,7 @@ pub fn archive_menu(path: &Path) -> Menu {
         items,
         sel: 0,
     }
+}
+pub fn go_to_dir(path: &Path) {
+    InputAction::Go_to_dir(path.to_path_buf());
 }

@@ -151,10 +151,11 @@ pub fn draw(app: &mut App, out: &mut impl Write) -> io::Result<()> {
 
     // ---- ajuda
     let help = [
-        "H show/hide  W/Up Sobe  S/Down Desce  O/Enter open  R Rename  N New  P short path g go to folder",
-        "D delete  c copy  x cut  V Paste  Z zip/unzip  Ctrl+C close",
+        "H show/hide  W/Up Sobe  S/Down Desce  O/Enter open  R Rename  N New  P short path G go to folder",
+        "D delete  C copy  X cut  V Paste  Z zip/unzip  Ctrl+C close Shift+G open partition menu",
         "Shift+C add to copylist   Shift+X add to movelist",
     ];
+    
     for (i, l) in help.iter().enumerate() {
         queue!(
             out,

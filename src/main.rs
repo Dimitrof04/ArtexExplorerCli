@@ -1,10 +1,10 @@
 //! Explorer — explorador de arquivos no terminal.
-//!
-//! Módulos (cada um cuida de uma coisa e falha sozinho):
-//!   app      estado e ações        keys    teclado          ui       desenho
-//!   menu     menus de escolha      open    abrir/executar   editor   editor nativo
-//!   archive  zip / tar.gz          fsops   copiar/mover...  sizes    tamanho de pastas
-//!   term     terminal              safe    isolamento de panics   util  utilidades
+//! //!
+//! //! Módulos (cada um cuida de uma coisa e falha sozinho):
+//! //!   app      estado e ações        keys    teclado          ui       desenho
+//! //!   menu     menus de escolha      open    abrir/executar   editor   editor nativo
+//! //!   archive  zip / tar.gz          fsops   copiar/mover...  sizes    tamanho de pastas
+//! //!   term     terminal              safe    isolamento de panics   util  utilidades
 
 mod app;
 mod archive;
@@ -17,22 +17,19 @@ mod safe;
 mod sizes;
 mod term;
 mod ui;
-mod util;
+mod config;
 
+mod util;
 use std::{
     env, fs,
     io::{self, Write},
     path::PathBuf,
     time::Duration,
 };
-
 use crossterm::event::{self, Event};
-
 use app::{App, Mode};
-
 fn main() -> io::Result<()> {
     safe::install_hook();
-
     let start: io::Result<PathBuf> = match env::args().nth(1) {
         Some(a) => fs::canonicalize(a).map(util::clean_path),
         None => env::current_dir(),
@@ -44,12 +41,10 @@ fn main() -> io::Result<()> {
             std::process::exit(1);
         }
     };
-
     let mut app = App::new(start);
     let _guard = term::TermGuard::new()?;
     let mut out = io::stdout();
     let mut dirty = true;
-
     loop {
         if app.poll() {
             dirty = true;

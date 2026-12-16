@@ -112,7 +112,6 @@ impl App {
                     action: InputAction::New,
                 };
             }
-
             KeyCode::Char('r' | 'R') => {
                 if let Some(e) = self.current() {
                     self.mode = Mode::Input {
@@ -122,7 +121,18 @@ impl App {
                     };
                 }
             }
-
+            KeyCode::Char('g') => {
+                if let Some(e) = self.current() {
+                    self.mode = Mode::Input {
+                        prompt: "Caminhar para: ".into(),
+                        buf: e.name.clone(),
+                        action: InputAction::Go_to_dir(e.path.clone()),
+                    };
+                }
+            }
+            KeyCode::Char('G') => {
+                
+            }
             KeyCode::Char('d' | 'D') => {
                 if let Some(e) = self.current() {
                     self.mode = Mode::Confirm {
@@ -131,13 +141,11 @@ impl App {
                     };
                 }
             }
-
             KeyCode::Char('z' | 'Z') => {
                 if let Some(e) = self.current() {
                     self.mode = Mode::Menu(menu::archive_menu(&e.path));
                 }
             }
-
             // c / x = substitui a lista só com o item atual
             KeyCode::Char('c') => {
                 if let Some(p) = self.current().map(|e| e.path.clone()) {
@@ -176,7 +184,6 @@ impl App {
                     };
                 }
             }
-
             KeyCode::Char('v' | 'V') => self.paste(),
             _ => {}
         }

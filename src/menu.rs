@@ -70,7 +70,7 @@ fn name_of(p: &Path) -> String {
 }
 
 /// Menu do Enter/O em um arquivo.
-pub fn open_menu(path: &Path) -> Menu {
+pub fn open_menu_file(path: &Path) -> Menu {
     let p = path.to_path_buf();
     let mut items = Vec::new();
     let mut add = |label: &str, action: Action| {
@@ -97,6 +97,21 @@ pub fn open_menu(path: &Path) -> Menu {
         sel: 0,
     }
 }
+
+//pub fn open_menu_disk(path: &Path) -> Menu {
+//    let p = path.to_path_buf();
+//    let mut items = Vec::new();
+//    let mut add = |label: &str, action: Action| {
+//        items.push(Item {
+//            label: label.to_string(),
+//            action,
+//        })
+//    };
+//
+//    for (i, &item) in .iter().enumerate() {
+//        add("");
+//    }
+//}
 
 /// Menu do Z (empacotar / descompactar).
 pub fn archive_menu(path: &Path) -> Menu {

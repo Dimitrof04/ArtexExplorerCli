@@ -1,10 +1,7 @@
 //! Estado do explorador: pasta atual, lista de itens, modos e ações.
 
 use std::{
-    fs,
-    path::{Path, PathBuf},
-    sync::mpsc::{self, Receiver, Sender},
-    thread,
+    env::JoinPathsError, fs, io, path::{Path, PathBuf}, string, sync::mpsc::{self, Receiver, Sender}, thread,
 };
 
 use crate::{
@@ -31,6 +28,7 @@ pub struct Entry {
 pub enum InputAction {
     Rename(PathBuf),
     New,
+    Go_to_dir(PathBuf),
 }
 
 pub enum Mode {
@@ -250,7 +248,7 @@ impl App {
             }
             self.status.clear();
         } else {
-            self.mode = Mode::Menu(menu::open_menu(&e.path));
+            self.mode = Mode::Menu(menu::open_menu_file(&e.path));
         }
     }
 
@@ -370,6 +368,17 @@ impl App {
                 }
                 Err(e) => self.status = format!("Erro: {}", e),
             },
+            InputAction::Go_to_dir(path) => {
+                let new_path = self.cwd.join(text);
+                if new_path.is_dir() {
+                    self.cwd = new_path;
+                    self.scroll = 0;
+                    self.reload(None);
+                    self.status.clear();
+                } else {
+                    self.status = "Não é uma pasta".into();
+                }
+            }
         }
     }
 

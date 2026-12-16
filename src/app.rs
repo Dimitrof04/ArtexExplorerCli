@@ -1,0 +1,414 @@
+//! Estado do explorador: pasta atual, lista de itens, modos e ações.
+
+use std::{
+    fs,
+    path::{Path, PathBuf},
+    sync::mpsc::{self, Receiver, Sender},
+    thread,
+};
+
+use crate::{
+    archive,
+    editor::Editor,
+    fsops,
+    menu::{self, Action, Menu},
+    open, safe,
+    sizes::Sizes,
+    term,
+};
+
+#[derive(Clone)]
+pub struct Entry {
+    pub name: String,
+    pub path: PathBuf,
+    pub is_dir: bool,
+    pub is_parent: bool,
+    pub hidden: bool,
+    pub size: Option<u64>,
+    pub items: Option<usize>,
+}
+
+pub enum InputAction {
+    Rename(PathBuf),
+    New,
+}
+
+pub enum Mode {
+    Normal,
+    Input {
+        prompt: String,
+        buf: String,
+        action: InputAction,
+    },
+    Confirm {
+        text: String,
+        path: PathBuf,
+    },
+    Menu(Menu),
+    Editor(Box<Editor>),
+}
+
+pub struct App {
+    pub cwd: PathBuf,
+    pub entries: Vec<Entry>,
+    pub selected: usize,
+    pub scroll: usize,
+    pub show_hidden: bool,
+    pub short_path: bool,
+    pub copy_list: Vec<PathBuf>,
+    pub move_list: Vec<PathBuf>,
+    pub mode: Mode,
+    pub status: String,
+    pub sizes: Sizes,
+    busy: bool,
+    job_tx: Sender<String>,
+    job_rx: Receiver<String>,
+}
+
+#[cfg(windows)]
+fn is_hidden_attr(m: &fs::Metadata) -> bool {
+    use std::os::windows::fs::MetadataExt;
+    m.file_attributes() & 0x2 != 0
+}
+#[cfg(not(windows))]
+fn is_hidden_attr(_: &fs::Metadata) -> bool {
+    false
+}
+
+fn count_items(p: &Path) -> Option<usize> {
+    fs::read_dir(p).ok().map(|rd| rd.count())
+}
+
+impl App {
+    pub fn new(cwd: PathBuf) -> Self {
+        let (job_tx, job_rx) = mpsc::channel();
+        let mut app = App {
+            cwd,
+            entries: Vec::new(),
+            selected: 0,
+            scroll: 0,
+            show_hidden: false,
+            short_path: false,
+            copy_list: Vec::new(),
+            move_list: Vec::new(),
+            mode: Mode::Normal,
+            status: String::new(),
+            sizes: Sizes::new(),
+            busy: false,
+            job_tx,
+            job_rx,
+        };
+        app.reload(None);
+        app
+    }
+
+    pub fn reload(&mut self, select: Option<&Path>) {
+        let mut list: Vec<Entry> = Vec::new();
+
+        if let Some(parent) = self.cwd.parent() {
+            let pname = parent
+                .file_name()
+                .map(|n| n.to_string_lossy().to_string())
+                .unwrap_or_else(|| parent.display().to_string());
+            list.push(Entry {
+                name: format!(".. ({})", pname),
+                path: parent.to_path_buf(),
+                is_dir: true,
+                is_parent: true,
+                hidden: false,
+                size: None,
+                items: count_items(parent),
+            });
+        }
+
+        let mut rest: Vec<Entry> = Vec::new();
+        match fs::read_dir(&self.cwd) {
+            Ok(rd) => {
+                for e in rd.flatten() {
+                    let path = e.path();
+                    let name = e.file_name().to_string_lossy().to_string();
+                    let meta = match fs::metadata(&path).or_else(|_| fs::symlink_metadata(&path)) {
+                        Ok(m) => m,
+                        Err(_) => continue,
+                    };
+                    let hidden = name.starts_with('.') || is_hidden_attr(&meta);
+                    if hidden && !self.show_hidden {
+                        continue;
+                    }
+                    let is_dir = meta.is_dir();
+                    rest.push(Entry {
+                        name,
+                        is_dir,
+                        is_parent: false,
+                        hidden,
+                        size: if is_dir { None } else { Some(meta.len()) },
+                        items: if is_dir { count_items(&path) } else { None },
+                        path,
+                    });
+                }
+            }
+            Err(err) => self.status = format!("Erro ao ler a pasta: {}", err),
+        }
+        rest.sort_by(|a, b| {
+            b.is_dir
+                .cmp(&a.is_dir)
+                .then_with(|| a.name.to_lowercase().cmp(&b.name.to_lowercase()))
+        });
+        list.extend(rest);
+        self.entries = list;
+        self.apply_sizes();
+
+        if let Some(sel) = select {
+            if let Some(i) = self.entries.iter().position(|e| e.path == sel) {
+                self.selected = i;
+            }
+        }
+        if self.selected >= self.entries.len() {
+            self.selected = self.entries.len().saturating_sub(1);
+        }
+
+        // tamanhos de pasta em segundo plano (a pasta pai por último)
+        let mut todo: Vec<PathBuf> = self
+            .entries
+            .iter()
+            .filter(|e| e.is_dir && !e.is_parent && self.sizes.get(&e.path).is_none())
+            .map(|e| e.path.clone())
+            .collect();
+        if let Some(p) = self
+            .entries
+            .iter()
+            .find(|e| e.is_parent && self.sizes.get(&e.path).is_none())
+        {
+            todo.push(p.path.clone());
+        }
+        self.sizes.restart(todo);
+    }
+
+    fn apply_sizes(&mut self) {
+        for e in &mut self.entries {
+            if e.is_dir {
+                e.size = self.sizes.get(&e.path);
+            }
+        }
+    }
+
+    pub fn invalidate_and_reload(&mut self) {
+        self.sizes.clear();
+        self.reload(None);
+    }
+
+    /// Chamado a cada volta do loop. true = precisa redesenhar.
+    pub fn poll(&mut self) -> bool {
+        let mut changed = false;
+        if self.sizes.poll() {
+            self.apply_sizes();
+            changed = true;
+        }
+        while let Ok(msg) = self.job_rx.try_recv() {
+            self.busy = false;
+            self.status = msg;
+            self.invalidate_and_reload();
+            changed = true;
+        }
+        changed
+    }
+
+    pub fn current(&self) -> Option<&Entry> {
+        self.entries.get(self.selected).filter(|e| !e.is_parent)
+    }
+
+    /// (posição, total) para mostrar "1/40". O ".." não conta no total.
+    pub fn position(&self) -> (usize, usize) {
+        let off = self.entries.first().map_or(0, |e| e.is_parent as usize);
+        let total = self.entries.len().saturating_sub(off);
+        let pos = if self.selected < off {
+            0
+        } else {
+            self.selected - off + 1
+        };
+        (pos, total)
+    }
+
+    // ------------------------------------------------------------ abrir
+
+    pub fn open_current(&mut self) {
+        let Some(e) = self.entries.get(self.selected).cloned() else {
+            return;
+        };
+        if e.is_dir {
+            if let Err(err) = fs::read_dir(&e.path) {
+                self.status = format!("Sem acesso: {}", err);
+                return;
+            }
+            let prev = std::mem::replace(&mut self.cwd, e.path.clone());
+            self.scroll = 0;
+            if e.is_parent {
+                self.reload(Some(&prev));
+            } else {
+                self.selected = 0;
+                self.reload(None);
+            }
+            self.status.clear();
+        } else {
+            self.mode = Mode::Menu(menu::open_menu(&e.path));
+        }
+    }
+
+    /// Executa a opção escolhida em um menu.
+    pub fn run_action(&mut self, action: Action) {
+        match action {
+            Action::System(p) => {
+                self.status = match open::system(&p) {
+                    Ok(_) => "Abrindo no programa padrão…".into(),
+                    Err(e) => format!("Não consegui abrir: {}", e),
+                };
+            }
+            Action::Nano(p) => {
+                self.status = match term::suspend(|| open::nano(&p)) {
+                    Ok(Ok(_)) => "nano fechado".into(),
+                    Ok(Err(e)) => format!("Erro no nano: {}", e),
+                    Err(e) => format!("Erro de terminal: {}", e),
+                };
+                self.invalidate_and_reload();
+            }
+            Action::Native(p, readonly) => match Editor::open(&p, readonly) {
+                Ok(ed) => self.mode = Mode::Editor(Box::new(ed)),
+                Err(e) => self.status = format!("Editor: {}", e),
+            },
+            Action::Run(p) => {
+                if open::is_gui_exe(&p) {
+                    self.status = match open::run_detached(&p) {
+                        Ok(_) => "Programa iniciado".into(),
+                        Err(e) => format!("Erro ao executar: {}", e),
+                    };
+                } else {
+                    self.status = match term::suspend(|| open::run_console(&p)) {
+                        Ok(m) => m,
+                        Err(e) => format!("Erro de terminal: {}", e),
+                    };
+                    self.invalidate_and_reload();
+                }
+            }
+            Action::Pack(p, kind) => {
+                let label = format!("Empacotando em {}", kind.ext());
+                self.start_job(label, move || {
+                    archive::pack(&p, kind)
+                        .map(|out| {
+                            let n = out
+                                .file_name()
+                                .map(|n| n.to_string_lossy().to_string())
+                                .unwrap_or_default();
+                            let sz = fs::metadata(&out).map(|m| m.len()).unwrap_or(0);
+                            format!("Criado: {} ({})", n, crate::util::fmt_size(sz))
+                        })
+                        .map_err(|e| e.to_string())
+                });
+            }
+            Action::Unpack(p) => {
+                self.start_job("Descompactando".into(), move || {
+                    archive::unpack(&p)
+                        .map(|out| {
+                            let n = out
+                                .file_name()
+                                .map(|n| n.to_string_lossy().to_string())
+                                .unwrap_or_default();
+                            format!("Descompactado em: {}", n)
+                        })
+                        .map_err(|e| e.to_string())
+                });
+            }
+        }
+    }
+
+    /// Roda uma tarefa demorada em outra thread; o resultado volta em `poll`.
+    fn start_job(&mut self, label: String, f: impl FnOnce() -> Result<String, String> + Send + 'static) {
+        if self.busy {
+            self.status = "Já existe uma tarefa em andamento".into();
+            return;
+        }
+        self.busy = true;
+        self.status = format!("{}…", label);
+        let tx = self.job_tx.clone();
+        thread::spawn(move || {
+            let msg = match safe::run("empacotar", f) {
+                Ok(Ok(m)) => m,
+                Ok(Err(e)) => format!("Erro: {}", e),
+                Err(e) => e,
+            };
+            let _ = tx.send(msg);
+        });
+    }
+
+    // ------------------------------------------------- operações de arquivo
+
+    pub fn finish_input(&mut self, action: InputAction, text: String) {
+        match action {
+            InputAction::Rename(path) => match fsops::rename_in_place(&path, &text) {
+                Ok(dest) => {
+                    for l in [&mut self.copy_list, &mut self.move_list] {
+                        for p in l.iter_mut() {
+                            if *p == path {
+                                *p = dest.clone();
+                            }
+                        }
+                    }
+                    self.sizes.clear();
+                    self.reload(Some(&dest));
+                    self.status = "Renomeado".into();
+                }
+                Err(e) => self.status = format!("Erro: {}", e),
+            },
+            InputAction::New => match fsops::create_new(&self.cwd, &text) {
+                Ok(p) => {
+                    self.reload(Some(&p));
+                    let shown = self.entries.iter().any(|e| e.path == p);
+                    self.status = if shown {
+                        "Criado".into()
+                    } else {
+                        "Criado (oculto: aperte H para ver)".into()
+                    };
+                }
+                Err(e) => self.status = format!("Erro: {}", e),
+            },
+        }
+    }
+
+    pub fn do_delete(&mut self, path: PathBuf) {
+        match fsops::remove_any(&path) {
+            Ok(_) => {
+                self.copy_list.retain(|p| p != &path);
+                self.move_list.retain(|p| p != &path);
+                self.invalidate_and_reload();
+                self.status = "Deletado".into();
+            }
+            Err(e) => self.status = format!("Erro ao deletar: {}", e),
+        }
+    }
+
+    pub fn paste(&mut self) {
+        if self.copy_list.is_empty() && self.move_list.is_empty() {
+            self.status = "Nada para colar (copylist e movelist vazias)".into();
+            return;
+        }
+        let dest = self.cwd.clone();
+        let (mut copied, mut moved, mut errs) = (0, 0, Vec::new());
+        for s in self.copy_list.clone() {
+            match fsops::copy_into(&s, &dest) {
+                Ok(_) => copied += 1,
+                Err(e) => errs.push(format!("{}: {}", s.display(), e)),
+            }
+        }
+        for s in std::mem::take(&mut self.move_list) {
+            match fsops::move_into(&s, &dest) {
+                Ok(_) => moved += 1,
+                Err(e) => errs.push(format!("{}: {}", s.display(), e)),
+            }
+        }
+        self.invalidate_and_reload();
+        self.status = if errs.is_empty() {
+            format!("Colado: {} copiado(s), {} movido(s)", copied, moved)
+        } else {
+            format!("{} copiado(s), {} movido(s); erro: {}", copied, moved, errs[0])
+        };
+    }
+}

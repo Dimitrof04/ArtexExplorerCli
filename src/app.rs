@@ -1,11 +1,16 @@
 //! Estado do explorador: pasta atual, lista de itens, modos e ações.
 
 use std::{
-    env::JoinPathsError, fs, io, path::{Path, PathBuf}, string, sync::mpsc::{self, Receiver, Sender}, thread,
+    fs, io,
+    path::{Path, PathBuf},
+    sync::mpsc::{self, Receiver, Sender},
+    thread,
+    time::{Duration, Instant, SystemTime},
 };
 
 use crate::{
     archive,
+    config::{Config, DEFAULT_CONFIG},
     editor::Editor,
     fsops,
     menu::{self, Action, Menu},
@@ -58,7 +63,10 @@ pub struct App {
     pub mode: Mode,
     pub status: String,
     pub sizes: Sizes,
+    pub config: Config,
     busy: bool,
+    last_refresh: Instant,
+    cwd_mtime: Option<SystemTime>,
     job_tx: Sender<String>,
     job_rx: Receiver<String>,
 }
@@ -80,6 +88,13 @@ fn count_items(p: &Path) -> Option<usize> {
 impl App {
     pub fn new(cwd: PathBuf) -> Self {
         let (job_tx, job_rx) = mpsc::channel();
+        let (config, init_status) = match Config::init() {
+            Ok(c) => (c, String::new()),
+            Err(e) => (
+                Config::with_default("", DEFAULT_CONFIG),
+                format!("Config padrão (erro ao carregar): {}", e),
+            ),
+        };
         let mut app = App {
             cwd,
             entries: Vec::new(),
@@ -90,9 +105,12 @@ impl App {
             copy_list: Vec::new(),
             move_list: Vec::new(),
             mode: Mode::Normal,
-            status: String::new(),
+            status: init_status,
             sizes: Sizes::new(),
+            config,
             busy: false,
+            last_refresh: Instant::now(),
+            cwd_mtime: None,
             job_tx,
             job_rx,
         };
@@ -101,6 +119,8 @@ impl App {
     }
 
     pub fn reload(&mut self, select: Option<&Path>) {
+        self.cwd_mtime = fs::metadata(&self.cwd).and_then(|m| m.modified()).ok();
+        self.last_refresh = Instant::now();
         let mut list: Vec<Entry> = Vec::new();
 
         if let Some(parent) = self.cwd.parent() {
@@ -208,6 +228,23 @@ impl App {
             self.invalidate_and_reload();
             changed = true;
         }
+        let refresh_ms = self
+            .config
+            .get_as::<u64>("General", "AutoRefresh")
+            .unwrap_or(500);
+        if refresh_ms > 0
+            && matches!(self.mode, Mode::Normal)
+            && !self.busy
+            && self.last_refresh.elapsed() >= Duration::from_millis(refresh_ms)
+        {
+            self.last_refresh = Instant::now();
+            let current_mtime = fs::metadata(&self.cwd).and_then(|m| m.modified()).ok();
+            if current_mtime != self.cwd_mtime {
+                let keep = self.current().map(|e| e.path.clone());
+                self.reload(keep.as_deref());
+                changed = true;
+            }
+        }
         changed
     }
 
@@ -248,12 +285,12 @@ impl App {
             }
             self.status.clear();
         } else {
-            self.mode = Mode::Menu(menu::open_menu_file(&e.path));
+            self.mode = Mode::Menu(menu::open_menu_file(&self.config, &e.path));
         }
     }
 
     pub fn open_disklist(&mut self) {
-        self.mode = Mode::Menu(menu::open_menu_disk()); 
+        self.mode = Mode::Menu(menu::open_menu_disk(&self.config));
     }
 
     /// Executa a opção escolhida em um menu.

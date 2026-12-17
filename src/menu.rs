@@ -6,7 +6,8 @@ use sysinfo::Disks;
 use crate::{
     app::InputAction,
     archive::{self, Kind},
-    open,
+    config::Config,
+    open, util,
 };
 
 #[derive(Clone)]
@@ -71,7 +72,7 @@ fn name_of(p: &Path) -> String {
 }
 
 /// Menu do Enter/O em um arquivo.
-pub fn open_menu_file(path: &Path) -> Menu {
+pub fn open_menu_file(cfg: &Config, path: &Path) -> Menu {
     let p = path.to_path_buf();
     let mut items = Vec::new();
     let mut add = |label: &str, action: Action| {
@@ -104,14 +105,18 @@ pub fn open_menu_file(path: &Path) -> Menu {
         "Editor nativo — Write+Read (ler e editar)",
         Action::Native(p.clone(), false),
     );
+    let default_sel = cfg
+        .get_as::<usize>("General", "DefaultOpen")
+        .unwrap_or(0)
+        .min(items.len().saturating_sub(1));
     Menu {
         title: format!("Abrir \"{}\"", name_of(path)),
         items,
-        sel: 0,
+        sel: default_sel,
     }
 }
 
-pub fn open_menu_disk() -> Menu {
+pub fn open_menu_disk(cfg: &Config) -> Menu {
     let mut items = Vec::new();
     let mut add = |label: &str, action: Action| {
         items.push(Item {
@@ -120,22 +125,38 @@ pub fn open_menu_disk() -> Menu {
         });
     };
 
-    let mut partition_list: Vec<PathBuf> = Vec::new();
+    let format_tpl = cfg.get_or("Disk", "format", "{path} {label} {free}/{total}");
+    let max_float = cfg.get_as::<usize>("General", "Maxfloat").unwrap_or(2);
+    let mode = cfg.get_or("General", "Mode", "sys");
+
+    let mut partition_list: Vec<(PathBuf, String, u64, u64)> = Vec::new();
 
     if let Ok(disks) = Disks::new_with_refreshed_list() {
         for disk in &disks {
-            partition_list.push(disk.mount_point().to_path_buf());
+            let mount = disk.mount_point().to_path_buf();
+            let label = disk.name().to_string_lossy().trim().to_string();
+            let free = disk.available_space();
+            let total = disk.total_space();
+            partition_list.push((mount, label, free, total));
         }
     }
 
-    partition_list.sort();
-    partition_list.dedup();
+    partition_list.sort_by(|a, b| a.0.cmp(&b.0));
+    partition_list.dedup_by(|a, b| a.0 == b.0);
 
-    for (i, item) in partition_list.iter().enumerate() {
-        add(
-            &format!("Partição {}: {}", i + 1, item.display()),
-            Action::Go_to_dir(item.clone())
-        );
+    for (mount, label, free, total) in partition_list {
+        let path_str = util::format_path_mode(&mount.display().to_string(), mode);
+        let free_str = util::fmt_size_with_precision(free, max_float);
+        let total_str = util::fmt_size_with_precision(total, max_float);
+        let text = format_tpl
+            .replace("{path}", &path_str)
+            .replace("{label}", &label)
+            .replace("{free}", &free_str)
+            .replace("{total}", &total_str)
+            .split_whitespace()
+            .collect::<Vec<_>>()
+            .join(" ");
+        add(&text, Action::Go_to_dir(mount));
     }
 
     Menu {

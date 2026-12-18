@@ -1,3 +1,5 @@
+//! gerenciador do .config
+
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::env;
 use std::fs;

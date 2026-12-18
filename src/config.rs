@@ -6,7 +6,7 @@ use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
-const APP_DIR_NAME: &str = "artexconfigexplorer";
+const APP_DIR_NAME: &str = "ArtexExplorer";
 const CONFIG_FILE_NAME: &str = "Config.ini";
 
 pub const DEFAULT_CONFIG: &str = include_str!("assents/Config.ini");
@@ -42,8 +42,6 @@ impl Config {
     }
 
     /// Caminho padrão do Config.ini:
-    /// - Windows: `%LOCALAPPDATA%\artexconfigexplorer\Config.ini`
-    /// - Linux/Unix: `$XDG_CONFIG_HOME/artexconfigexplorer/Config.ini` ou `~/.config/artexconfigexplorer/Config.ini`
     pub fn default_path() -> io::Result<PathBuf> {
         let base_dir = resolve_config_base_dir()?;
         Ok(base_dir.join(APP_DIR_NAME).join(CONFIG_FILE_NAME))

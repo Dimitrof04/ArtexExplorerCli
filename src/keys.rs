@@ -3,7 +3,11 @@
 use crossterm::event::{KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
 
 use crate::{
-    app::{App, InputAction, Mode}, editor::EditorEvent, fsops, menu::{self, Action, MenuResult}, safe,
+    app::{App, InputAction, Mode},
+    editor::EditorEvent,
+    fsops,
+    menu::{self, Action, MenuResult},
+    safe,
 };
 
 impl App {
@@ -30,18 +34,36 @@ impl App {
         match mode {
             Mode::Normal => self.normal_key(k),
 
-            Mode::Input { prompt, mut buf, action } => match k.code {
+            Mode::Input {
+                prompt,
+                mut buf,
+                action,
+            } => match k.code {
                 KeyCode::Esc => self.status = "Cancelado".into(),
                 KeyCode::Enter => self.finish_input(action, buf),
                 KeyCode::Backspace => {
                     buf.pop();
-                    self.mode = Mode::Input { prompt, buf, action };
+                    self.mode = Mode::Input {
+                        prompt,
+                        buf,
+                        action,
+                    };
                 }
                 KeyCode::Char(c) if !k.modifiers.contains(KeyModifiers::CONTROL) => {
                     buf.push(c);
-                    self.mode = Mode::Input { prompt, buf, action };
+                    self.mode = Mode::Input {
+                        prompt,
+                        buf,
+                        action,
+                    };
                 }
-                _ => self.mode = Mode::Input { prompt, buf, action },
+                _ => {
+                    self.mode = Mode::Input {
+                        prompt,
+                        buf,
+                        action,
+                    }
+                }
             },
 
             Mode::Confirm { path, .. } => match k.code {
@@ -118,13 +140,11 @@ impl App {
                 }
             }
             KeyCode::Char('g') => {
-                if let Some(e) = self.current() {
-                    self.mode = Mode::Input {
-                        prompt: "Caminhar para: ".into(),
-                        buf: e.name.clone(),
-                        action: InputAction::Go_to_dir(e.path.clone()),
-                    };
-                }
+                self.mode = Mode::Input {
+                    prompt: "Caminhar para: ".into(),
+                    buf: self.cwd.to_string_lossy().into_owned(), // ou String::new()
+                    action: InputAction::Go_to_dir,
+                };
             }
             KeyCode::Char('d' | 'D') => {
                 if let Some(e) = self.current() {

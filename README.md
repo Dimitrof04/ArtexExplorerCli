@@ -120,14 +120,16 @@ ArtexExplorer /path/to/directory
 
 | Flag | Category | Description |
 | --- | --- | --- |
+| --- | **Folder** | --- |
 | **selected** | `Folder` | The `i (index)` of the file |
 | **total** | `Folder` | The total number of files in the folder |
 | **Dname** | `Folder` | The name of the Directory |
 | **Intens** | `Folder` | The number of subfolders and files |
 | **Fname** | `File` | The name of the file |
 | **date** | `File` | The date of a file |
-| **%%** | `Misc` | ... |
-| **bar** | `Misc` | ... |
+| --- | **Misc** | --- |
+| **%%** | `Misc` | The percentage that the file/subfolder occupies in the folder |
+| **bar** | `Misc` | The bar shows, through its size, how much space that file/subfolder occupies |
 | **size** | `Misc` | The size of the folder or file |
 | **type** | `Misc` | Is a folder or a File |
 | **path** | `Misc` | The path to the folder |
@@ -139,6 +141,7 @@ ArtexExplorer /path/to/directory
 | **yy** | `Misc` | The current year |
 | **username** | `Misc` | Your username |
 | **version** | `Misc` | The version of Artex Explorer |
+| --- | **Disk** | --- |
 | **free** | `Disk` | Available space |
 | **total** | `Disk` | Total storage capacity |
 | **path** | `Disk` | The path to the partition |

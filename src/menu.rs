@@ -18,7 +18,7 @@ pub enum Action {
     Run(PathBuf),
     Pack(PathBuf, Kind),
     Unpack(PathBuf),
-    Go_to_dir(PathBuf),
+    Go_to_dir(String),
 }
 
 pub struct Item {
@@ -156,7 +156,7 @@ pub fn open_menu_disk(cfg: &Config) -> Menu {
             .split_whitespace()
             .collect::<Vec<_>>()
             .join(" ");
-        add(&text, Action::Go_to_dir(mount));
+        add(&text, Action::Go_to_dir(path_str));
     }
 
     Menu {
@@ -188,7 +188,4 @@ pub fn archive_menu(path: &Path) -> Menu {
         items,
         sel: 0,
     }
-}
-pub fn go_to_dir(path: &Path) {
-    InputAction::Go_to_dir(path.to_path_buf());
 }

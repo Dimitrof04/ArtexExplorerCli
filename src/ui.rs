@@ -1,7 +1,9 @@
 //! Desenho da tela.
 
 use std::env;
+use std::fs;
 use std::io::{self, Write};
+use std::time::{SystemTime, UNIX_EPOCH};
 
 use crossterm::{
     cursor::{Hide, MoveTo},
@@ -17,12 +19,19 @@ use crate::{
     util::{fit, fmt_size_with_precision, format_path_mode, parse_hex_color, short_path, system_date_time, trunc_start},
 };
 
+/// Formato usado quando `[File] format` não existe no Config.ini (igual ao layout antigo).
+const DEFAULT_FILE_FORMAT: &str = "{Fname} {type} {hidden} {size} {Intens}";
+
 struct UiTheme {
     corner: char,
     selected_char: char,
     show_keys: bool,
     max_float: usize,
     mode: String,
+    file_format: String,
+    bar_fill: char,
+    bar_empty: char,
+    bar_width: usize,
     normal_bg: Option<Color>,
     normal_fg: Option<Color>,
     selected_bg: Option<Color>,
@@ -43,6 +52,23 @@ impl UiTheme {
             show_keys: cfg.get_as::<u8>("General", "ShowKeys").unwrap_or(1) != 0,
             max_float: cfg.get_as::<usize>("General", "Maxfloat").unwrap_or(2),
             mode: cfg.get_or("General", "Mode", "sys").to_string(),
+            file_format: cfg
+                .getconfig("File", "format")
+                .filter(|s| !s.trim().is_empty())
+                .unwrap_or(DEFAULT_FILE_FORMAT)
+                .to_string(),
+            bar_fill: cfg
+                .getconfig("General", "BarFill")
+                .and_then(|s| s.chars().next())
+                .unwrap_or('#'),
+            bar_empty: cfg
+                .getconfig("General", "BarEmpty")
+                .and_then(|s| s.chars().next())
+                .unwrap_or('-'),
+            bar_width: cfg
+                .get_as::<usize>("General", "BarWidth")
+                .filter(|w| (1..=100).contains(w))
+                .unwrap_or(10),
             normal_bg: parse_color(cfg.getconfig("Normal", "Background")),
             normal_fg: parse_color(cfg.getconfig("Normal", "TextColor")),
             selected_bg: parse_color(cfg.getconfig("Selected", "Background")),
@@ -67,6 +93,11 @@ struct BarContext {
     path: String,
     username: String,
     version: String,
+    Fname: String,
+    day: String,
+    monthy: String,
+    year: String,
+    Intens: String,
 }
 
 impl BarContext {
@@ -100,6 +131,10 @@ impl BarContext {
             None => String::new(),
         };
         let (date, time) = system_date_time();
+        let mut ymd = date.split('-');
+        let year = ymd.next().unwrap_or_default().to_string();
+        let monthy = ymd.next().unwrap_or_default().to_string();
+        let day = ymd.next().unwrap_or_default().to_string();
         let username = env::var("USERNAME")
             .or_else(|_| env::var("USER"))
             .unwrap_or_default();
@@ -115,21 +150,41 @@ impl BarContext {
             path,
             username,
             version: env!("CARGO_PKG_VERSION").to_string(),
+            Fname: env!("CARGO_PKG_NAME").to_string(),
+            day,
+            monthy,
+            year,
+            Intens: env!("CARGO_PKG_VERSION").to_string(),
         }
     }
 
     fn expand(&self, template: &str) -> String {
+        let mut t = self.time.split(':');
+        let (hh, mn, ss) = (
+            t.next().unwrap_or(""),
+            t.next().unwrap_or(""),
+            t.next().unwrap_or(""),
+        );
         template
             .replace("{selected}", &self.selected)
+            .replace("{min}", &self.selected)
             .replace("{total}", &self.total)
             .replace("{Dname}", &self.Dname)
             .replace("{size}", &self.size)
             .replace("{date}", &self.date)
-            .replace("{time}", &self.time)
             .replace("{type}", &self.entry_type)
             .replace("{path}", &self.path)
             .replace("{username}", &self.username)
-            .replace("{Version}", &self.version)
+            .replace("{version}", &self.version)
+            // A1.1 Flags
+            .replace("{Intens}", &self.Intens)
+            .replace("{Fname}", &self.Fname)
+            .replace("{hh}", hh)
+            .replace("{mn}", mn)
+            .replace("{ss}", ss)
+            .replace("{dd}", &self.day)
+            .replace("{mm}", &self.monthy)
+            .replace("{yy}", &self.year)
     }
 }
 
@@ -269,8 +324,231 @@ fn menu_rows(m: &Menu, inner: usize, selected_char: char) -> Vec<(String, bool)>
     v
 }
 
+// ---------------------------------------------------------------------------
+// Data dos arquivos (sem depender de crates externas)
+// ---------------------------------------------------------------------------
+
+/// Dias desde 1970-01-01 -> (ano, mês, dia). Algoritmo "civil_from_days" (H. Hinnant).
+fn civil_from_days(z: i64) -> (i64, u32, u32) {
+    let z = z + 719_468;
+    let era = z.div_euclid(146_097);
+    let doe = z.rem_euclid(146_097);
+    let yoe = (doe - doe / 1_460 + doe / 36_524 - doe / 146_096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let d = (doy - (153 * mp + 2) / 5 + 1) as u32;
+    let m = (if mp < 10 { mp + 3 } else { mp - 9 }) as u32;
+    let y = yoe + era * 400;
+    (if m <= 2 { y + 1 } else { y }, m, d)
+}
+
+/// (ano, mês, dia) -> dias desde 1970-01-01. Inverso de `civil_from_days`.
+fn days_from_civil(y: i64, m: i64, d: i64) -> i64 {
+    let y = if m <= 2 { y - 1 } else { y };
+    let era = y.div_euclid(400);
+    let yoe = y.rem_euclid(400);
+    let mp = (m + 9) % 12;
+    let doy = (153 * mp + 2) / 5 + d - 1;
+    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+    era * 146_097 + doe - 719_468
+}
+
+/// Segundos Unix (pode ser negativo) -> ("YYYY-MM-DD", "HH:MM:SS").
+fn fmt_unix(secs: i64) -> (String, String) {
+    let (y, m, d) = civil_from_days(secs.div_euclid(86_400));
+    let rem = secs.rem_euclid(86_400);
+    (
+        format!("{y:04}-{m:02}-{d:02}"),
+        format!("{:02}:{:02}:{:02}", rem / 3600, rem % 3600 / 60, rem % 60),
+    )
+}
+
+fn unix_secs(t: SystemTime) -> i64 {
+    match t.duration_since(UNIX_EPOCH) {
+        Ok(d) => d.as_secs() as i64,
+        Err(e) => -(e.duration().as_secs() as i64),
+    }
+}
+
+/// "YYYY-MM-DD" + "HH:MM:SS" -> segundos (tratando como se fosse UTC).
+fn parse_ymd_hms(date: &str, time: &str) -> Option<i64> {
+    let mut d = date.split('-').map(|p| p.trim().parse::<i64>().ok());
+    let (y, m, day) = (d.next()??, d.next()??, d.next()??);
+    let mut t = time.split(':').map(|p| p.trim().parse::<i64>().ok());
+    let (hh, mm, ss) = (t.next()??, t.next()??, t.next()??);
+    Some(days_from_civil(y, m, day) * 86_400 + hh * 3600 + mm * 60 + ss)
+}
+
+/// Deslocamento do fuso local em segundos, descoberto comparando o relógio local
+/// (`system_date_time`) com o UTC. Arredonda para 15 min para absorver o intervalo
+/// entre as duas leituras. Se algo falhar, devolve 0 (UTC).
+fn local_offset_secs() -> i64 {
+    let (date, time) = system_date_time();
+    let now = unix_secs(SystemTime::now());
+    parse_ymd_hms(&date, &time).map_or(0, |local| ((local - now) as f64 / 900.0).round() as i64 * 900)
+}
+
+/// Data e hora de modificação do arquivo/pasta (vazio se não der para ler ou for o "..").
+fn entry_date_time(e: &Entry, offset: i64) -> (String, String) {
+    if e.is_parent {
+        return Default::default();
+    }
+    fs::metadata(&e.path)
+        .and_then(|m| m.modified())
+        .map(|t| fmt_unix(unix_secs(t) + offset))
+        .unwrap_or_default()
+}
+
+// ---------------------------------------------------------------------------
+// Linhas da lista, guiadas por `[File] format`
+// ---------------------------------------------------------------------------
+
+/// Valores de uma linha da lista, já como texto.
+struct RowValues {
+    name: String,
+    kind: String,
+    hidden: String,
+    size: String,
+    items: String,
+    date: String,
+    time: String,
+    percent: String,
+    bar: String,
+}
+
+/// Tags de `[File] format` que dependem da data do arquivo.
+const DATE_TAGS: [&str; 7] = ["{date}", "{hh}", "{mn}", "{ss}", "{dd}", "{mm}", "{yy}"];
+
+/// Tags de `[File] format` que dependem do tamanho relativo ao diretório.
+const PERCENT_TAGS: [&str; 2] = ["{%%}", "{bar}"];
+
+enum RowSeg<'a> {
+    Lit(String),
+    /// Valor + largura fixa da coluna (`None` = coluna flexível, usada pelo nome).
+    Tag(&'a str, Option<usize>),
+}
+
+/// Resolve uma tag de linha. Tags: Fname, type, hidden, size, Intens, date, hh, mn, ss, dd, mm, yy, %%, bar.
+fn row_tag<'a>(tag: &str, v: &'a RowValues) -> Option<(&'a str, Option<usize>)> {
+    Some(match tag {
+        "Fname" => (v.name.as_str(), None),
+        "type" => (v.kind.as_str(), Some(8)),
+        "hidden" => (v.hidden.as_str(), Some(8)),
+        "size" => (v.size.as_str(), Some(10)),
+        "Intens" => (v.items.as_str(), Some(10)),
+        "date" => (v.date.as_str(), Some(10)),
+        "hh" => (v.time.split(':').next().unwrap_or(""), Some(2)),
+        "mn" => (v.time.split(':').nth(1).unwrap_or(""), Some(2)),
+        "ss" => (v.time.split(':').nth(2).unwrap_or(""), Some(2)),
+        "%%" => (v.percent.as_str(), Some(5)),
+        "bar" => (v.bar.as_str(), Some(v.bar.chars().count())),
+        "dd" => (v.date.split('-').nth(2).unwrap_or(""), Some(2)),
+        "mm" => (v.date.split('-').nth(1).unwrap_or(""), Some(2)),
+        "yy" => (v.date.split('-').next().unwrap_or(""), Some(4)),
+        _ => return None,
+    })
+}
+
+/// "50%" (ou "<1%" para tamanhos muito pequenos, porém não vazios).
+fn fmt_percent(p: f64) -> String {
+    if p > 0.0 && p < 1.0 {
+        "<1%".into()
+    } else {
+        format!("{:.0}%", p)
+    }
+}
+
+/// Barra com `width` células proporcional a `pct` (0..=100). Sem valor, só espaços
+/// (mantém o alinhamento das colunas).
+fn make_bar(pct: Option<f64>, width: usize, fill: char, empty: char) -> String {
+    let Some(p) = pct else {
+        return " ".repeat(width);
+    };
+    let filled = ((p / 100.0) * width as f64).round().clamp(0.0, width as f64) as usize;
+    std::iter::repeat(fill)
+        .take(filled)
+        .chain(std::iter::repeat(empty).take(width - filled))
+        .collect()
+}
+
+/// Monta o miolo da linha com `total` colunas: cada tag ocupa uma coluna de largura
+/// fixa (alinhada entre as linhas) e `{Fname}` ocupa o espaço que sobrar.
+fn render_row(fmt: &str, v: &RowValues, total: usize) -> String {
+    let mut segs: Vec<RowSeg<'_>> = Vec::new();
+    let mut lit = String::new();
+    let mut rest = fmt;
+
+    while let Some(open) = rest.find('{') {
+        lit.push_str(&rest[..open]);
+        let after = &rest[open + 1..];
+        let Some(close) = after.find('}') else {
+            // "{" sem fechamento: vira texto normal
+            lit.push_str(&rest[open..]);
+            rest = "";
+            break;
+        };
+        let name = &after[..close];
+        match row_tag(name, v) {
+            Some((val, width)) => {
+                if !lit.is_empty() {
+                    segs.push(RowSeg::Lit(std::mem::take(&mut lit)));
+                }
+                segs.push(RowSeg::Tag(val, width));
+            }
+            // tag desconhecida: mantém o texto como escrito
+            None => {
+                lit.push('{');
+                lit.push_str(name);
+                lit.push('}');
+            }
+        }
+        rest = &after[close + 1..];
+    }
+    lit.push_str(rest);
+    if !lit.is_empty() {
+        segs.push(RowSeg::Lit(lit));
+    }
+
+    let mut fixed = 0usize;
+    let mut flex = 0usize;
+    for s in &segs {
+        match s {
+            RowSeg::Lit(t) => fixed += t.chars().count(),
+            RowSeg::Tag(_, Some(w)) => fixed += *w,
+            RowSeg::Tag(_, None) => flex += 1,
+        }
+    }
+    let flex_w = (total.saturating_sub(fixed) / flex.max(1)).max(8);
+
+    let mut body = String::new();
+    for s in &segs {
+        match s {
+            RowSeg::Lit(t) => body.push_str(t),
+            RowSeg::Tag(val, Some(w)) => body.push_str(&fit(val, *w)),
+            RowSeg::Tag(val, None) => body.push_str(&fit(val, flex_w)),
+        }
+    }
+    fit(&body, total)
+}
+
 fn list_rows(app: &App, visible: usize, w: usize, theme: &UiTheme) -> Vec<(String, bool)> {
-    let name_w = w.saturating_sub(47).max(8);
+    // "| " + cursor + marca + " " ... " |"  => 7 colunas fora do miolo
+    let total = w.saturating_sub(7);
+    let needs_date = DATE_TAGS.iter().any(|t| theme.file_format.contains(t));
+    let offset = if needs_date { local_offset_secs() } else { 0 };
+    let needs_pct = PERCENT_TAGS.iter().any(|t| theme.file_format.contains(t));
+    // soma dos tamanhos já conhecidos no diretório atual (sem o "..")
+    let dir_total: f64 = if needs_pct {
+        app.entries
+            .iter()
+            .filter(|e| !e.is_parent)
+            .filter_map(|e| e.size)
+            .map(|s| s as f64)
+            .sum()
+    } else {
+        0.0
+    };
+
     let mut v = Vec::new();
     for row in 0..visible {
         let idx = app.scroll + row;
@@ -296,16 +574,30 @@ fn list_rows(app: &App, visible: usize, w: usize, theme: &UiTheme) -> Vec<(Strin
             (true, None) => "-".into(),
             _ => String::new(),
         };
-        let line = format!(
-            "| {}{} {} {} {} {} {} |",
-            cur,
-            mark,
-            fit(&display_name(e), name_w),
-            fit(if e.is_dir { "Folder" } else { "File" }, 8),
-            fit(if e.hidden { "Hidden" } else { "Visible" }, 8),
-            fit(&size, 10),
-            fit(&items, 10),
-        );
+        let (date, time) = if needs_date {
+            entry_date_time(e, offset)
+        } else {
+            Default::default()
+        };
+
+        let pct = if needs_pct && !e.is_parent && dir_total > 0.0 {
+            e.size.map(|s| s as f64 / dir_total * 100.0)
+        } else {
+            None
+        };
+
+        let vals = RowValues {
+            name: display_name(e),
+            kind: if e.is_dir { "Folder" } else { "File" }.into(),
+            hidden: if e.hidden { "Hidden" } else { "Visible" }.into(),
+            size,
+            items,
+            date,
+            time,
+            percent: pct.map(fmt_percent).unwrap_or_default(),
+            bar: make_bar(pct, theme.bar_width, theme.bar_fill, theme.bar_empty),
+        };
+        let line = format!("| {}{} {} |", cur, mark, render_row(&theme.file_format, &vals, total));
         v.push((line, idx == app.selected));
     }
     v
@@ -454,10 +746,15 @@ mod tests {
             size: "1.5kb".into(),
             date: "2026-12-16".into(),
             time: "17:10:00".into(),
+            Fname: "filename".into(),
+            day: "16".into(),
+            monthy: "12".into(),
+            year: "2026".into(),
+            Intens: "0.1.0".into(),
             entry_type: "File".into(),
             path: "C:\\Users\\lua\\explorer".into(),
             username: "lua".into(),
-            version: "0.1.0".into(),
+            version: "A1.1".into(),
         }
     }
 
@@ -498,5 +795,76 @@ mod tests {
         assert_eq!(bar.chars().count(), 52);
 
         let _ = std::fs::remove_dir_all(dir);
+    }
+
+    fn sample_row() -> RowValues {
+        RowValues {
+            name: "main.rs".into(),
+            kind: "File".into(),
+            hidden: "Visible".into(),
+            size: "1.5kb".into(),
+            items: String::new(),
+            date: "2026-12-16".into(),
+            time: "17:10:00".into(),
+            percent: "50%".into(),
+            bar: "#####-----".into(),
+        }
+    }
+
+    #[test]
+    fn renders_time_parts_percent_and_bar() {
+        let row = render_row("{Fname} {hh}:{mn}:{ss} {%%} {bar}", &sample_row(), 60);
+        assert_eq!(row.chars().count(), 60);
+        assert!(row.contains("17:10:00"));
+        assert!(row.contains("50%"));
+        assert!(row.contains("#####-----"));
+        // {time} não existe mais nas linhas: fica como texto
+        assert!(render_row("{time}", &sample_row(), 20).contains("{time}"));
+    }
+
+    #[test]
+    fn builds_percent_and_bar() {
+        assert_eq!(make_bar(Some(50.0), 10, '#', '-'), "#####-----");
+        assert_eq!(make_bar(Some(100.0), 4, '#', '-'), "####");
+        assert_eq!(make_bar(Some(0.0), 4, '#', '-'), "----");
+        assert_eq!(make_bar(None, 4, '#', '-'), "    ");
+        assert_eq!(fmt_percent(50.0), "50%");
+        assert_eq!(fmt_percent(0.3), "<1%");
+        assert_eq!(fmt_percent(0.0), "0%");
+    }
+
+    #[test]
+    fn renders_file_row_with_custom_format() {
+        let row = render_row("{Fname} {type} {size} {date} {Intens}", &sample_row(), 70);
+        assert_eq!(row.chars().count(), 70);
+        assert!(row.starts_with("main.rs"));
+        assert!(row.contains("File"));
+        assert!(row.contains("1.5kb"));
+        assert!(row.contains("2026-12-16"));
+    }
+
+    #[test]
+    fn row_format_keeps_unknown_tags_and_literals() {
+        let row = render_row("[{Fname}] {foo} {dd}/{mm}/{yy}", &sample_row(), 60);
+        assert!(row.contains("{foo}"));
+        assert!(row.contains("16/12/2026"));
+        assert!(row.starts_with("[main.rs"));
+    }
+
+    #[test]
+    fn default_row_format_has_old_columns() {
+        let row = render_row(DEFAULT_FILE_FORMAT, &sample_row(), 80);
+        assert_eq!(row.chars().count(), 80);
+        assert!(row.contains("File"));
+        assert!(row.contains("Visible"));
+        assert!(row.contains("1.5kb"));
+    }
+
+    #[test]
+    fn converts_unix_seconds_to_date_and_time() {
+        assert_eq!(fmt_unix(0), ("1970-01-01".into(), "00:00:00".into()));
+        assert_eq!(fmt_unix(951_782_400), ("2000-02-29".into(), "00:00:00".into()));
+        assert_eq!(fmt_unix(1_797_441_000), ("2026-12-16".into(), "17:10:00".into()));
+        assert_eq!(parse_ymd_hms("2026-12-16", "17:10:00"), Some(1_797_441_000));
     }
 }

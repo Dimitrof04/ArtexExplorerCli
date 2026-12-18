@@ -1,5 +1,5 @@
 //! Estado do explorador: pasta atual, lista de itens, modos e ações.
-
+ 
 use std::{
     fs, io,
     path::{Path, PathBuf},
@@ -7,7 +7,7 @@ use std::{
     thread,
     time::{Duration, Instant, SystemTime},
 };
-
+ 
 use crate::{
     archive,
     config::{Config, DEFAULT_CONFIG},
@@ -18,7 +18,7 @@ use crate::{
     sizes::Sizes,
     term,
 };
-
+ 
 #[derive(Clone)]
 pub struct Entry {
     pub name: String,
@@ -29,13 +29,13 @@ pub struct Entry {
     pub size: Option<u64>,
     pub items: Option<usize>,
 }
-
+ 
 pub enum InputAction {
     Rename(PathBuf),
     New,
     Go_to_dir(PathBuf),
 }
-
+ 
 pub enum Mode {
     Normal,
     Input {
@@ -50,7 +50,7 @@ pub enum Mode {
     Menu(Menu),
     Editor(Box<Editor>),
 }
-
+ 
 pub struct App {
     pub cwd: PathBuf,
     pub entries: Vec<Entry>,
@@ -70,7 +70,7 @@ pub struct App {
     job_tx: Sender<String>,
     job_rx: Receiver<String>,
 }
-
+ 
 #[cfg(windows)]
 fn is_hidden_attr(m: &fs::Metadata) -> bool {
     use std::os::windows::fs::MetadataExt;
@@ -80,11 +80,11 @@ fn is_hidden_attr(m: &fs::Metadata) -> bool {
 fn is_hidden_attr(_: &fs::Metadata) -> bool {
     false
 }
-
+ 
 fn count_items(p: &Path) -> Option<usize> {
     fs::read_dir(p).ok().map(|rd| rd.count())
 }
-
+ 
 impl App {
     pub fn new(cwd: PathBuf) -> Self {
         let (job_tx, job_rx) = mpsc::channel();
@@ -95,13 +95,23 @@ impl App {
                 format!("Config padrão (erro ao carregar): {}", e),
             ),
         };
+        // General.ClosePath: 1/true = já começa com o caminho encurtado (short_path).
+        // Só vale na inicialização; o que for alternado depois não é salvo no config.
+        let short_path = matches!(
+            config
+                .get_or("General", "ClosePath", "0")
+                .trim()
+                .to_ascii_lowercase()
+                .as_str(),
+            "1" | "true"
+        );
         let mut app = App {
             cwd,
             entries: Vec::new(),
             selected: 0,
             scroll: 0,
             show_hidden: false,
-            short_path: false,
+            short_path,
             copy_list: Vec::new(),
             move_list: Vec::new(),
             mode: Mode::Normal,
@@ -117,12 +127,12 @@ impl App {
         app.reload(None);
         app
     }
-
+ 
     pub fn reload(&mut self, select: Option<&Path>) {
         self.cwd_mtime = fs::metadata(&self.cwd).and_then(|m| m.modified()).ok();
         self.last_refresh = Instant::now();
         let mut list: Vec<Entry> = Vec::new();
-
+ 
         if let Some(parent) = self.cwd.parent() {
             let pname = parent
                 .file_name()
@@ -138,7 +148,7 @@ impl App {
                 items: count_items(parent),
             });
         }
-
+ 
         let mut rest: Vec<Entry> = Vec::new();
         match fs::read_dir(&self.cwd) {
             Ok(rd) => {
@@ -175,7 +185,7 @@ impl App {
         list.extend(rest);
         self.entries = list;
         self.apply_sizes();
-
+ 
         if let Some(sel) = select {
             if let Some(i) = self.entries.iter().position(|e| e.path == sel) {
                 self.selected = i;
@@ -184,7 +194,7 @@ impl App {
         if self.selected >= self.entries.len() {
             self.selected = self.entries.len().saturating_sub(1);
         }
-
+ 
         // tamanhos de pasta em segundo plano (a pasta pai por último)
         let mut todo: Vec<PathBuf> = self
             .entries
@@ -201,7 +211,7 @@ impl App {
         }
         self.sizes.restart(todo);
     }
-
+ 
     fn apply_sizes(&mut self) {
         for e in &mut self.entries {
             if e.is_dir {
@@ -209,12 +219,12 @@ impl App {
             }
         }
     }
-
+ 
     pub fn invalidate_and_reload(&mut self) {
         self.sizes.clear();
         self.reload(None);
     }
-
+ 
     /// Chamado a cada volta do loop. true = precisa redesenhar.
     pub fn poll(&mut self) -> bool {
         let mut changed = false;
@@ -247,11 +257,11 @@ impl App {
         }
         changed
     }
-
+ 
     pub fn current(&self) -> Option<&Entry> {
         self.entries.get(self.selected).filter(|e| !e.is_parent)
     }
-
+ 
     /// (posição, total) para mostrar "1/40". O ".." não conta no total.
     pub fn position(&self) -> (usize, usize) {
         let off = self.entries.first().map_or(0, |e| e.is_parent as usize);
@@ -263,9 +273,9 @@ impl App {
         };
         (pos, total)
     }
-
+ 
     // ------------------------------------------------------------ abrir
-
+ 
     pub fn open_current(&mut self) {
         let Some(e) = self.entries.get(self.selected).cloned() else {
             return;
@@ -288,11 +298,11 @@ impl App {
             self.mode = Mode::Menu(menu::open_menu_file(&self.config, &e.path));
         }
     }
-
+ 
     pub fn open_disklist(&mut self) {
         self.mode = Mode::Menu(menu::open_menu_disk(&self.config));
     }
-
+ 
     /// Executa a opção escolhida em um menu.
     pub fn run_action(&mut self, action: Action) {
         match action {
@@ -361,7 +371,7 @@ impl App {
             }
         }
     }
-
+ 
     /// Roda uma tarefa demorada em outra thread; o resultado volta em `poll`.
     fn start_job(&mut self, label: String, f: impl FnOnce() -> Result<String, String> + Send + 'static) {
         if self.busy {
@@ -380,9 +390,9 @@ impl App {
             let _ = tx.send(msg);
         });
     }
-
+ 
     // ------------------------------------------------- operações de arquivo
-
+ 
     pub fn finish_input(&mut self, action: InputAction, text: String) {
         match action {
             InputAction::Rename(path) => match fsops::rename_in_place(&path, &text) {
@@ -425,7 +435,7 @@ impl App {
             }
         }
     }
-
+ 
     pub fn do_delete(&mut self, path: PathBuf) {
         match fsops::remove_any(&path) {
             Ok(_) => {
@@ -437,7 +447,7 @@ impl App {
             Err(e) => self.status = format!("Erro ao deletar: {}", e),
         }
     }
-
+ 
     pub fn paste(&mut self) {
         if self.copy_list.is_empty() && self.move_list.is_empty() {
             self.status = "Nada para colar (copylist e movelist vazias)".into();
@@ -465,3 +475,4 @@ impl App {
         };
     }
 }
+ 

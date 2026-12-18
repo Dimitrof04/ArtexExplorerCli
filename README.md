@@ -26,7 +26,7 @@ sudo pacman -S --needed rustup base-devel rust --noconfirm
 Sudo apt update
 
 # install rust and cargo
-sudo apt update rustup base-devel rust
+sudo apt install rustup base-devel rust
 ```
 
 # Installation
@@ -189,4 +189,8 @@ TextColor = #ff00bf
 # Alerts
 
 ## `This is the alpha version; expect glitches and bugs`
-## O **ArtexExplorer** ainda nao reconhece 100% das flags e configs
+## **ArtexExplorer** does not yet recognize **100%** of the `flags, configs, and keys`
+
+# License
+
+## This project is licensed under the **GNU General Public License v3.0 (GPL-3.0)** - see the [LICENSE](LICENSE) file for details.

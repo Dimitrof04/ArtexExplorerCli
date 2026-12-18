@@ -1,4 +1,3 @@
-A1.1.3
+A1.1.4
 
-Config.ini is now located in the same folder as the generated executable (Windows)
-The ArtexConfigExplorer folder has been renamed to ArtexExplorer
+Option to delete multiple files added

@@ -45,7 +45,7 @@ pub enum Mode {
     },
     Confirm {
         text: String,
-        path: PathBuf,
+        paths: Vec<PathBuf>,
     },
     Menu(Menu),
     Editor(Box<Editor>),
@@ -60,6 +60,7 @@ pub struct App {
     pub short_path: bool,
     pub copy_list: Vec<PathBuf>,
     pub move_list: Vec<PathBuf>,
+    pub delete_list: Vec<PathBuf>,
     pub mode: Mode,
     pub status: String,
     pub sizes: Sizes,
@@ -114,6 +115,7 @@ impl App {
             short_path,
             copy_list: Vec::new(),
             move_list: Vec::new(),
+            delete_list: Vec::new(),
             mode: Mode::Normal,
             status: init_status,
             sizes: Sizes::new(),
@@ -498,16 +500,25 @@ impl App {
         }
     }
 
-    pub fn do_delete(&mut self, path: PathBuf) {
-        match fsops::remove_any(&path) {
-            Ok(_) => {
-                self.copy_list.retain(|p| p != &path);
-                self.move_list.retain(|p| p != &path);
-                self.invalidate_and_reload();
-                self.status = "Deletado".into();
+    pub fn do_delete(&mut self,paths: Vec<PathBuf>) {
+        let mut ok = 0;
+        let mut erros = Vec::new();
+        for p in &paths {
+            match fsops::remove_any(p) {
+                Ok(_) => ok += 1,
+                Err(e) => erros.push(format!("{}: {}", p.display(), e)),
             }
-            Err(e) => self.status = format!("Erro ao deletar: {}", e),
         }
+        // não deixa lixo nas outras listas
+        self.copy_list.retain(|x| !paths.contains(x));
+        self.move_list.retain(|x| !paths.contains(x));
+
+        self.status = if erros.is_empty() {
+            format!("{} item(ns) deletado(s)", ok)
+        } else {
+            format!("{} deletado(s), {} erro(s): {}", ok, erros.len(), erros[0])
+        };
+        self.invalidate_and_reload();
     }
 
     pub fn paste(&mut self) {

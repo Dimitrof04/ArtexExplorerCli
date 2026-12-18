@@ -66,9 +66,12 @@ impl App {
                 }
             },
 
-            Mode::Confirm { path, .. } => match k.code {
-                KeyCode::Char('y' | 'Y' | 's' | 'S') => self.do_delete(path),
-                _ => self.status = "Cancelado".into(),
+            Mode::Confirm { paths, .. } => match k.code {
+                KeyCode::Char('y' | 'Y' | 's' | 'S') => {
+                    self.delete_list.clear();
+                    self.do_delete(paths);
+                }
+                _ => self.status = "Cancelado".into(), // a delete_list continua marcada
             },
 
             Mode::Menu(mut m) => match m.handle_key(k) {
@@ -146,11 +149,27 @@ impl App {
                     action: InputAction::Go_to_dir,
                 };
             }
-            KeyCode::Char('d' | 'D') => {
-                if let Some(e) = self.current() {
+            KeyCode::Char('d') => {
+                if !self.delete_list.is_empty() {
+                    let paths = self.delete_list.clone();
+                    self.mode = Mode::Confirm {
+                        text: format!("Deletar {} itens marcados?", paths.len()),
+                        paths,
+                    };
+                } else if let Some(e) = self.current() {
                     self.mode = Mode::Confirm {
                         text: format!("Deletar \"{}\"?", e.name),
-                        path: e.path.clone(),
+                        paths: vec![e.path.clone()],
+                    };
+                }
+            }
+            KeyCode::Char('D') => {
+                if let Some(p) = self.current().map(|e| e.path.clone()) {
+                    let added = fsops::toggle(&mut self.delete_list, &p);
+                    self.status = if added {
+                        format!("Marcado para deletar ({})", self.delete_list.len())
+                    } else {
+                        format!("Desmarcado ({})", self.delete_list.len())
                     };
                 }
             }

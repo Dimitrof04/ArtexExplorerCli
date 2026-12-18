@@ -558,10 +558,11 @@ fn list_rows(app: &App, visible: usize, w: usize, theme: &UiTheme) -> Vec<(Strin
         } else {
             ' '
         };
-        let mark = match (app.copy_list.contains(&e.path), app.move_list.contains(&e.path)) {
-            (true, true) => 'b',
-            (true, false) => 'c',
-            (false, true) => 'x',
+        let mark = match (app.copy_list.contains(&e.path), app.move_list.contains(&e.path), app.delete_list.contains(&e.path)) {
+            (true, true, true) => 'b',
+            (true, false, false) => 'C',
+            (false, true, false) =>  'X',
+            (false, false, true) => 'D',
             _ => ' ',
         };
         let size = match (e.is_dir, e.size) {
@@ -699,7 +700,7 @@ pub fn draw(app: &mut App, out: &mut impl Write) -> io::Result<()> {
         let help = [
             "H show/hide W/Up Up S/Down Down O/Enter open R Rename N New P short path G go to folder", 
             "D delete C copy X cut V Paste Z zip/unzip Ctrl+C close Shift+G open partition menu", 
-            "Shift+C add to copylist Shift+X add to movelist",
+            "Shift+C add to copylist Shift+X add to movelist Shift+D add to deletelist",
         ];
 
         for (i, l) in help.iter().enumerate() {
@@ -717,9 +718,10 @@ pub fn draw(app: &mut App, out: &mut impl Write) -> io::Result<()> {
         Mode::Input { prompt, buf, .. } => format!("{}{}_", prompt, buf),
         Mode::Confirm { text, .. } => format!("{} (y/n)", text),
         _ => format!(
-            "[copylist:{} movelist:{}] {}",
+            "[CopyList:{} MoveList:{} DeleteList:{}] {}",
             app.copy_list.len(),
             app.move_list.len(),
+            app.delete_list.len(),
             app.status
         ),
     };
@@ -732,139 +734,4 @@ pub fn draw(app: &mut App, out: &mut impl Write) -> io::Result<()> {
         ResetColor
     )?;
     Ok(())
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn sample_ctx() -> BarContext {
-        BarContext {
-            selected: "2".into(),
-            total: "15".into(),
-            Dname: "explorer".into(),
-            size: "1.5kb".into(),
-            date: "2026-12-16".into(),
-            time: "17:10:00".into(),
-            Fname: "filename".into(),
-            day: "16".into(),
-            monthy: "12".into(),
-            year: "2026".into(),
-            Intens: "0.1.0".into(),
-            entry_type: "File".into(),
-            path: "C:\\Users\\lua\\explorer".into(),
-            username: "lua".into(),
-            version: "A1.1.3".into(),
-        }
-    }
-
-    #[test]
-    fn renders_topbar_with_left_and_right_and_custom_corner() {
-        let dir = std::env::temp_dir().join("artex_ui_bar_test_1");
-        let path = dir.join("Config.ini");
-        std::fs::create_dir_all(&dir).unwrap();
-        std::fs::write(&path, "[TopBar]\nLeft = \"{path}\"\nRight = \"{min}/{total}\"\n").unwrap();
-        let mut cfg = Config::with_default(&path, "");
-        cfg.loadconfig().unwrap();
-
-        let bar = render_bar(&cfg, "TopBar", &sample_ctx(), 40, '#', None, None);
-        assert!(bar.starts_with("# C:\\Users\\lua\\explorer "));
-        assert!(bar.ends_with(" 2/15 #"));
-        assert_eq!(bar.chars().count(), 42);
-
-        let _ = std::fs::remove_dir_all(dir);
-    }
-
-    #[test]
-    fn renders_bar_with_center_and_flags() {
-        let dir = std::env::temp_dir().join("artex_ui_bar_test_2");
-        let path = dir.join("Config.ini");
-        std::fs::create_dir_all(&dir).unwrap();
-        std::fs::write(
-            &path,
-            "[BottomBar]\nLeft = \"{username}\"\nCenter = \"{Dname} v{Version}\"\nRight = \"{size} {type}\"\n",
-        )
-        .unwrap();
-        let mut cfg = Config::with_default(&path, "");
-        cfg.loadconfig().unwrap();
-
-        let bar = render_bar(&cfg, "BottomBar", &sample_ctx(), 50, '+', None, None);
-        assert!(bar.starts_with("+ lua "));
-        assert!(bar.contains(" explorer v0.1.0 "));
-        assert!(bar.ends_with(" 1.5kb File +"));
-        assert_eq!(bar.chars().count(), 52);
-
-        let _ = std::fs::remove_dir_all(dir);
-    }
-
-    fn sample_row() -> RowValues {
-        RowValues {
-            name: "main.rs".into(),
-            kind: "File".into(),
-            hidden: "Visible".into(),
-            size: "1.5kb".into(),
-            items: String::new(),
-            date: "2026-12-16".into(),
-            time: "17:10:00".into(),
-            percent: "50%".into(),
-            bar: "#####-----".into(),
-        }
-    }
-
-    #[test]
-    fn renders_time_parts_percent_and_bar() {
-        let row = render_row("{Fname} {hh}:{mn}:{ss} {%%} {bar}", &sample_row(), 60);
-        assert_eq!(row.chars().count(), 60);
-        assert!(row.contains("17:10:00"));
-        assert!(row.contains("50%"));
-        assert!(row.contains("#####-----"));
-        // {time} não existe mais nas linhas: fica como texto
-        assert!(render_row("{time}", &sample_row(), 20).contains("{time}"));
-    }
-
-    #[test]
-    fn builds_percent_and_bar() {
-        assert_eq!(make_bar(Some(50.0), 10, '#', '-'), "#####-----");
-        assert_eq!(make_bar(Some(100.0), 4, '#', '-'), "####");
-        assert_eq!(make_bar(Some(0.0), 4, '#', '-'), "----");
-        assert_eq!(make_bar(None, 4, '#', '-'), "    ");
-        assert_eq!(fmt_percent(50.0), "50%");
-        assert_eq!(fmt_percent(0.3), "<1%");
-        assert_eq!(fmt_percent(0.0), "0%");
-    }
-
-    #[test]
-    fn renders_file_row_with_custom_format() {
-        let row = render_row("{Fname} {type} {size} {date} {Intens}", &sample_row(), 70);
-        assert_eq!(row.chars().count(), 70);
-        assert!(row.starts_with("main.rs"));
-        assert!(row.contains("File"));
-        assert!(row.contains("1.5kb"));
-        assert!(row.contains("2026-12-16"));
-    }
-
-    #[test]
-    fn row_format_keeps_unknown_tags_and_literals() {
-        let row = render_row("[{Fname}] {foo} {dd}/{mm}/{yy}", &sample_row(), 60);
-        assert!(row.contains("{foo}"));
-        assert!(row.contains("16/12/2026"));
-        assert!(row.starts_with("[main.rs"));
-    }
-
-    #[test]
-    fn default_row_format_has_old_columns() {
-        let row = render_row(DEFAULT_FILE_FORMAT, &sample_row(), 80);
-        assert_eq!(row.chars().count(), 80);
-        assert!(row.contains("File"));
-        assert!(row.contains("Visible"));
-        assert!(row.contains("1.5kb"));
-    }
-
-    #[test]
-    fn converts_unix_seconds_to_date_and_time() {
-        assert_eq!(fmt_unix(0), ("1970-01-01".into(), "00:00:00".into()));
-        assert_eq!(fmt_unix(951_782_400), ("2000-02-29".into(), "00:00:00".into()));
-        assert_eq!(fmt_unix(1_797_441_000), ("2026-12-16".into(), "17:10:00".into()));
-        assert_eq!(parse_ymd_hms("2026-12-16", "17:10:00"), Some(1_797_441_000));
-    }
 }

@@ -80,6 +80,47 @@ ArtexExplorer /path/to/directory
 ### - **Linux:** `~/.config/artexconfigexplorer/Config.ini`
 ### - **Windows:** `%LOCALAPPDATA%\artexconfigexplorer\Config.ini`
 
+# Themes
+## **Default**
+<img src=src/assents/Default.PNG></img>
+## **Moon**
+<img src=src/assents/Moon.PNG></img>
+```
+[General]
+Corner = #
+selected = ●
+BarFill = ●
+BarEmpty = ○
+[TopBar]
+Left = "● {path} | {username}"
+Right = "{selected}/{total} ○" 
+[Normal]
+TextColor = #2ed5ff
+[Selected]
+Background = #2ed5ff
+```
+## **My Config**
+<img src=src/assents/@Dimitrof04.PNG></img>
+```
+[General]
+Maxfloat = 1
+Mode = Linux
+Corner = @
+selected = >
+ClosePath = 1
+[TopBar]
+Left = "{username} {path}"
+Center = "{dd}/{mm} | {hh}:{mn}:{ss}"
+Right = "{selected} | {total}"
+[BottomBar]
+Right = "{version}"
+[Normal]
+Background = #ff00bf
+TextColor = #771259
+[Selected]
+Background = #771259
+TextColor = #ff00bf
+```
 ## Configs
 ### General
 
@@ -143,49 +184,6 @@ ArtexExplorer /path/to/directory
 | **total** | `Disk` | Total storage capacity |
 | **path** | `Disk` | The path to the partition |
 | **label** | `Disk` | The name of the partition |
-
-# Themes
-## **Default**
-<img src=src/assents/Default.PNG></img>
-## **Moon**
-<img src=src/assents/Moon.PNG></img>
-```
-[General]
-Corner = #
-selected = ●
-BarFill = ●
-BarEmpty = ○
-[TopBar]
-Left = "● {path} | {username}"
-Right = "{selected}/{total} ○" 
-[Normal]
-TextColor = #2ed5ff
-[Selected]
-Background = #2ed5ff
-```
-## **My Config**
-<img src=src/assents/@Dimitrof04.PNG></img>
-```
-[General]
-Maxfloat = 1
-Mode = Linux
-Corner = @
-selected = >
-ClosePath = 1
-[TopBar]
-Left = "{username} {path}"
-Center = "{dd}/{mm} | {hh}:{mn}:{ss}"
-Right = "{selected} | {total}"
-[BottomBar]
-Right = "{version}"
-[Normal]
-Background = #ff00bf
-TextColor = #771259
-[Selected]
-Background = #771259
-TextColor = #ff00bf
-```
-
 # Alerts
 
 ## `This is the alpha version; expect glitches and bugs`

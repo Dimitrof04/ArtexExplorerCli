@@ -20,7 +20,7 @@
 | **H** | Show or hide hidden files |
 | **P** | To shorten the path |
 | **Z** | pack or unpack a file or folder |
-| **G** | ir pra uma pasta `(cd)` |
+| **G** | go to a folder | `(cd)` |
 | **Shift + G** | Open the partition menu |
 
 # Themes
@@ -105,28 +105,29 @@ TextColor = #ff00bf
 
 | Flag | Category | Description |
 | --- | --- | --- |
-| --- | **Folder** | --- |
+| --- | **Folder** | Folder Flags |
 | **selected** | `Folder` | The `i (index)` of the file |
 | **total** | `Folder` | The total number of files in the folder |
 | **Dname** | `Folder` | The name of the Directory |
 | **Intens** | `Folder` | The number of subfolders and files |
 | **Fname** | `File` | The name of the file |
 | **date** | `File` | The date of a file |
-| --- | **Misc** | --- |
+| --- | **Misc** | Misc Flags |
 | **%%** | `Misc` | The percentage that the file/subfolder occupies in the folder |
 | **bar** | `Misc` | The bar shows, through its size, how much space that file/subfolder occupies |
 | **size** | `Misc` | The size of the folder or file |
 | **type** | `Misc` | Is a folder or a File |
 | **path** | `Misc` | The path to the folder |
-| **hh** | `Misc` | The current hour |
-| **mn** | `Misc` | The current minutes |
-| **ss** | `Misc` | The current seconds |
-| **dd** | `Misc` | The current day |
-| **mm** | `Misc` | The current month |
-| **yy** | `Misc` | The current year |
 | **username** | `Misc` | Your username |
 | **version** | `Misc` | The version of Artex Explorer |
-| --- | **Disk** | --- |
+| --- | **Time** | Time Flags |
+| **hh** | `Time` | The current hour |
+| **mn** | `Time` | The current minutes |
+| **ss** | `Time` | The current seconds |
+| **dd** | `Time` | The current day |
+| **mm** | `Time` | The current month |
+| **yy** | `Time` | The current year |
+| --- | **Disk** | Disk Flags `Use only in the partition menu` |
 | **free** | `Disk` | Available space |
 | **total** | `Disk` | Total storage capacity |
 | **path** | `Disk` | The path to the partition |
@@ -141,27 +142,63 @@ TextColor = #ff00bf
 ## [Windows Rust Install](https://rust-lang.org/pt-BR/learn/get-started/)
 ## Linux
 ### Base Arch
-```
+```sh
 # Update System
 Sudo pacman -Syu
 
 # install rust and cargo
-sudo pacman -S --needed rustup base-devel rust --noconfirm
+sudo pacman -S --needed rustup base-devel rust git --noconfirm
 ```
-
 ### Base Debian ou Ubuntu
-```
+```sh
 # Update System
-Sudo apt update
+sudo apt update
+sudo apt upgrade
 
-# install rust and cargo
-sudo apt install rustup base-devel rust
+# Install rust and cargo
+sudo apt install build-essential rustup git
+rustup-init
+```
+
+## Base Fedora / RHEL
+```sh
+# Update System
+sudo dnf upgrade --refresh
+
+# Install rust and cargo
+sudo dnf install rust cargo rustup git
+rustup-init
+```
+
+## Base Gentoo
+```sh
+# Update System
+sudo emaint sync -a
+sudo emerge --sync
+sudo emerge -uDN @world
+
+sudo emerge --ask --verbose dev-vcs/git
+
+# Install rust and cargo
+sudo emerge --ask dev-lang/rust
+# Pre compilado
+sudo emerge --ask dev-lang/rust-bin
 ```
 
 # Installation
+
+# First Step
+
+Clone the repository and enter it
+```
+git clone https://github.com/Dimitrof04/ArtexExplorerCli
+cd ArtexExplorerCli
+```
+
 ## Windows
 
-Using the automatic script (`cmd` or double-click):
+Using the automated script (`cmd` or double-click),
+!it is located inside the repository you cloned
 
 ```bat
 install.bat
@@ -213,6 +250,7 @@ ArtexExplorer /path/to/directory
 
 ## `This is the alpha version; expect glitches and bugs`
 ## **ArtexExplorer** does not yet recognize **100%** of the `flags, configs, and keys`
+## Sorry Mac users :( | I will try to bring support for Mac soon.
 
 # License
 

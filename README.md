@@ -78,6 +78,7 @@ TextColor = #ff00bf
 | **selected** | `char` | * |
 | **ShowKeys** | `int` | 1 |
 | **Language** | `string` | enus |
+| **DPS** | `int` | 30 |
 | **ClosePath** | `int` | 0 | 
 | **BarFill** | `char` | █ |
 | **BarEmpty** | `char` | ░ |
@@ -121,6 +122,7 @@ TextColor = #ff00bf
 | **path** | `Misc` | The path to the folder |
 | **username** | `Misc` | Your username |
 | **version** | `Misc` | The version of Artex Explorer |
+| **ShowDPS** | `Misc` | Shows how many drawings per second are being generated |
 | --- | **Time** | Time Flags |
 | **hh** | `Time` | The current hour |
 | **mn** | `Time` | The current minutes |

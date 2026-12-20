@@ -1,0 +1,112 @@
+{
+    // ======================================================================
+    //  English (United States)  -  src/languages/enus.jsonc
+    //
+    //  Same keys as ptbr.jsonc - only the texts change.
+    //   - {} is replaced by the values, in order. {0}, {1}... also work.
+    // ======================================================================
+
+    "meta": {
+        "name": "English (United States)",
+        "code": "enus"
+    },
+
+    // ---------------------------------------------------- help bar
+    "help": [
+        "W/Up Up S/Down Down O/Enter Open R Rename N New File P Short path G Go to folder L Language",
+        "C Copy X Cut V Paste D Delete Z Zip/unzip H Show/Hide Shift+G Open partition menu, U Refresh, Ctrl+C Close",
+        "Shift+C Add to copy list Shift+X Add to cut list Shift+D Add to delete list"
+    ],
+
+    // ---------------------------------------------------- screen texts
+    "ui": {
+        "type": {
+            "parent": "Parent",
+            "folder": "Folder",
+            "file": "File"
+        },
+        "hidden": {
+            "yes": "Hidden",
+            "no": "Visible"
+        },
+        "items": "{}items",
+        "confirm": "{} (y/n)",
+        "lists": "[Copy:{} Cut:{} Delete:{}] {}",
+        "menu_hint": "W/S or arrows move | Enter/O select | 1-9 shortcut | Esc cancel"
+    },
+
+    // ---------------------------------------------------- menus
+    "menu": {
+        "run": "Run",
+        "unpack": "Extract here (creates a folder)",
+        "open_system": "Open with the system default program",
+        "open_nano": "Open in nano",
+        "native_ro": "Built-in editor — ReadOnly",
+        "native_rw": "Built-in editor — Write+Read (view and edit)",
+        "open_title": "Open \"{}\"",
+        "disk_title": "Open Partition : ",
+        "archive_title": "Pack / extract \"{}\"",
+        "pack_zip": "Pack as .zip",
+        "pack_targz": "Pack as .tar.gz",
+        "language_title": "Language - fan translations folder: {}"
+    },
+
+    // ---------------------------------------------------- prompts / input fields
+    "prompt": {
+        "new": "New (end with / to create a folder): ",
+        "rename": "Rename to: ",
+        "goto": "Go to: ",
+        "confirm_delete_many": "Delete {} marked items?",
+        "confirm_delete_one": "Delete \"{}\"?"
+    },
+
+    // ---------------------------------------------------- status messages
+    "status": {
+        "ok": {
+            "renamed": "Renamed",
+            "created": "Created",
+            "created_hidden": "Created (hidden: press H to show)",
+            "deleted": "{} item(s) deleted",
+            "pasted": "Pasted: {} copied, {} moved",
+            "opening_default": "Opening with the default program…",
+            "nano_closed": "nano closed",
+            "program_started": "Program started",
+            "packed": "Created: {} ({})",
+            "unpacked": "Extracted to: {}",
+            "language_changed": "Language: {} (to make it permanent: Language = {} in Config.ini)"
+        },
+        "info": {
+            "busy": "A task is already running",
+            "working": "{}…",
+            "packing": "Packing into {}",
+            "unpacking": "Extracting",
+            "nothing_to_paste": "Nothing to paste (copy list and cut list are empty)",
+            "cancelled": "Cancelled",
+            "hidden_shown": "Showing hidden files",
+            "hidden_hidden": "Hiding hidden files",
+            "delete_marked": "Marked for deletion ({})",
+            "delete_unmarked": "Unmarked ({})",
+            "copylist_one": "Copy list = 1 item",
+            "movelist_one": "Cut list = 1 item",
+            "copylist_added": "Added to copy list",
+            "copylist_removed": "Removed from copy list",
+            "movelist_added": "Added to cut list",
+            "movelist_removed": "Removed from cut list"
+        },
+        "error": {
+            "generic": "Error: {}",
+            "not_a_folder": "Not a folder",
+            "read_dir": "Error reading folder: {}",
+            "no_access": "No access: {}",
+            "config_fallback": "Default config (failed to load): {}",
+            "open_failed": "Could not open: {}",
+            "nano": "nano error: {}",
+            "terminal": "Terminal error: {}",
+            "editor": "Editor: {}",
+            "run": "Error running: {}",
+            "deleted_with_errors": "{} deleted, {} error(s): {}",
+            "pasted_with_errors": "{} copied, {} moved; error: {}",
+            "language": "Could not change language: {}"
+        }
+    }
+}

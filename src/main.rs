@@ -17,6 +17,7 @@ mod safe;
 mod sizes;
 mod term;
 mod ui;
+mod lang;
 mod config;
 
 mod util;

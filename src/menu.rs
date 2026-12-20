@@ -7,7 +7,7 @@ use crate::{
     app::InputAction,
     archive::{self, Kind},
     config::Config,
-    open, util,
+    lang, open, util,
 };
 
 #[derive(Clone)]
@@ -19,6 +19,7 @@ pub enum Action {
     Pack(PathBuf, Kind),
     Unpack(PathBuf),
     Go_to_dir(String),
+    SetLang(String), // id do idioma: "ptbr", "enus", "fan:arquivo"
 }
 
 pub struct Item {
@@ -82,27 +83,27 @@ pub fn open_menu_file(cfg: &Config, path: &Path) -> Menu {
         })
     };
     if open::is_runnable(path) {
-        add("Executar", Action::Run(p.clone()));
+        add(lang::t("menu.run"), Action::Run(p.clone()));
     }
     if archive::is_archive(path) {
         add(
-            "Descompactar aqui (cria uma pasta)",
+            lang::t("menu.unpack"),
             Action::Unpack(p.clone()),
         );
     }
     add(
-        "Abrir no programa padrão do sistema",
+        lang::t("menu.open_system"),
         Action::System(p.clone()),
     );
     if open::nano_available() {
-        add("Abrir no nano", Action::Nano(p.clone()));
+        add(lang::t("menu.open_nano"), Action::Nano(p.clone()));
     }
     add(
-        "Editor nativo — ReadOnly (só leitura)",
+        lang::t("menu.native_ro"),
         Action::Native(p.clone(), true),
     );
     add(
-        "Editor nativo — Write+Read (ler e editar)",
+        lang::t("menu.native_rw"),
         Action::Native(p.clone(), false),
     );
     let default_sel = cfg
@@ -110,7 +111,7 @@ pub fn open_menu_file(cfg: &Config, path: &Path) -> Menu {
         .unwrap_or(0)
         .min(items.len().saturating_sub(1));
     Menu {
-        title: format!("Abrir \"{}\"", name_of(path)),
+        title: lang::tf("menu.open_title", &[&name_of(path)]),
         items,
         sel: default_sel,
     }
@@ -160,7 +161,7 @@ pub fn open_menu_disk(cfg: &Config) -> Menu {
     }
 
     Menu {
-        title: "Abrir Particao : ".into(),
+        title: lang::t("menu.disk_title").into(),
         items,
         sel: 0,
     }
@@ -171,21 +172,44 @@ pub fn archive_menu(path: &Path) -> Menu {
     let mut items = Vec::new();
     if archive::is_archive(path) {
         items.push(Item {
-            label: "Descompactar aqui (cria uma pasta)".into(),
+            label: lang::t("menu.unpack").into(),
             action: Action::Unpack(p.clone()),
         });
     }
     items.push(Item {
-        label: "Empacotar como .zip".into(),
+        label: lang::t("menu.pack_zip").into(),
         action: Action::Pack(p.clone(), Kind::Zip),
     });
     items.push(Item {
-        label: "Empacotar como .tar.gz".into(),
+        label: lang::t("menu.pack_targz").into(),
         action: Action::Pack(p.clone(), Kind::TarGz),
     });
     Menu {
-        title: format!("Empacotar / descompactar \"{}\"", name_of(path)),
+        title: lang::tf("menu.archive_title", &[&name_of(path)]),
         items,
         sel: 0,
     }
 }
+
+/// Menu do L (escolher idioma). Oficiais primeiro, depois as traduções de fãs (com "(Fan-made)").
+pub fn language_menu() -> Menu {
+    let list = lang::available();
+    let current = lang::id();
+    let sel = list.iter().position(|l| l.id == current).unwrap_or(0);
+    let items: Vec<Item> = list
+        .into_iter()
+        .map(|l| Item {
+            label: l.label,
+            action: Action::SetLang(l.id),
+        })
+        .collect();
+    let dir = lang::fan_dir()
+        .map(|d| d.display().to_string())
+        .unwrap_or_else(|| "?".into());
+    Menu {
+        title: lang::tf("menu.language_title", &[&dir]),
+        items,
+        sel,
+    }
+}
+ 

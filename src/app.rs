@@ -13,6 +13,7 @@ use crate::{
     config::{Config, DEFAULT_CONFIG},
     editor::Editor,
     fsops,
+    lang,
     menu::{self, Action, Menu},
     open, safe,
     sizes::Sizes,
@@ -89,12 +90,17 @@ fn count_items(p: &Path) -> Option<usize> {
 impl App {
     pub fn new(cwd: PathBuf) -> Self {
         let (job_tx, job_rx) = mpsc::channel();
-        let (config, init_status) = match Config::init() {
-            Ok(c) => (c, String::new()),
-            Err(e) => (
-                Config::with_default("", DEFAULT_CONFIG),
-                format!("Config padrão (erro ao carregar): {}", e),
-            ),
+        let (config, config_err) = match Config::init() {
+            Ok(c) => (c, None),
+            Err(e) => (Config::with_default("", DEFAULT_CONFIG), Some(e.to_string())),
+        };
+        // General.Language: nome do arquivo em src/languages (ptbr, enus, ...).
+        // Se o arquivo não existir ou tiver erro, cai para ptbr e mostra o aviso no status.
+        let lang_warn = lang::init(&config.get_or("General", "Language", lang::DEFAULT_LANG).to_string());
+        let init_status = match (config_err, lang_warn) {
+            (Some(e), _) => lang::tf("status.error.config_fallback", &[&e]),
+            (None, Some(w)) => w,
+            (None, None) => String::new(),
         };
         // General.ClosePath: 1/true = já começa com o caminho encurtado (short_path).
         // Só vale na inicialização; o que for alternado depois não é salvo no config.
@@ -177,7 +183,7 @@ impl App {
                     });
                 }
             }
-            Err(err) => self.status = format!("Erro ao ler a pasta: {}", err),
+            Err(err) => self.status = lang::tf("status.error.read_dir", &[&err]),
         }
         rest.sort_by(|a, b| {
             b.is_dir
@@ -284,7 +290,7 @@ impl App {
         };
         if e.is_dir {
             if let Err(err) = fs::read_dir(&e.path) {
-                self.status = format!("Sem acesso: {}", err);
+                self.status = lang::tf("status.error.no_access", &[&err]);
                 return;
             }
             let prev = std::mem::replace(&mut self.cwd, e.path.clone());
@@ -305,43 +311,54 @@ impl App {
         self.mode = Mode::Menu(menu::open_menu_disk(&self.config));
     }
 
+    pub fn open_langmenu(&mut self) {
+        self.mode = Mode::Menu(menu::language_menu());
+    }
+
     /// Executa a opção escolhida em um menu.
     pub fn run_action(&mut self, action: Action) {
         match action {
+            Action::SetLang(id) => {
+                // troca na hora: a tela lê os textos a cada redesenho
+                self.status = match lang::set(&id) {
+                    Ok(label) => lang::tf("status.ok.language_changed", &[&label, &id]),
+                    Err(e) => lang::tf("status.error.language", &[&e]),
+                };
+            }
             Action::System(p) => {
                 self.status = match open::system(&p) {
-                    Ok(_) => "Abrindo no programa padrão…".into(),
-                    Err(e) => format!("Não consegui abrir: {}", e),
+                    Ok(_) => lang::t("status.ok.opening_default").into(),
+                    Err(e) => lang::tf("status.error.open_failed", &[&e]),
                 };
             }
             Action::Nano(p) => {
                 self.status = match term::suspend(|| open::nano(&p)) {
-                    Ok(Ok(_)) => "nano fechado".into(),
-                    Ok(Err(e)) => format!("Erro no nano: {}", e),
-                    Err(e) => format!("Erro de terminal: {}", e),
+                    Ok(Ok(_)) => lang::t("status.ok.nano_closed").into(),
+                    Ok(Err(e)) => lang::tf("status.error.nano", &[&e]),
+                    Err(e) => lang::tf("status.error.terminal", &[&e]),
                 };
                 self.invalidate_and_reload();
             }
             Action::Native(p, readonly) => match Editor::open(&p, readonly) {
                 Ok(ed) => self.mode = Mode::Editor(Box::new(ed)),
-                Err(e) => self.status = format!("Editor: {}", e),
+                Err(e) => self.status = lang::tf("status.error.editor", &[&e]),
             },
             Action::Run(p) => {
                 if open::is_gui_exe(&p) {
                     self.status = match open::run_detached(&p) {
-                        Ok(_) => "Programa iniciado".into(),
-                        Err(e) => format!("Erro ao executar: {}", e),
+                        Ok(_) => lang::t("status.ok.program_started").into(),
+                        Err(e) => lang::tf("status.error.run", &[&e]),
                     };
                 } else {
                     self.status = match term::suspend(|| open::run_console(&p)) {
                         Ok(m) => m,
-                        Err(e) => format!("Erro de terminal: {}", e),
+                        Err(e) => lang::tf("status.error.terminal", &[&e]),
                     };
                     self.invalidate_and_reload();
                 }
             }
             Action::Pack(p, kind) => {
-                let label = format!("Empacotando em {}", kind.ext());
+                let label = lang::tf("status.info.packing", &[&kind.ext()]);
                 self.start_job(label, move || {
                     archive::pack(&p, kind)
                         .map(|out| {
@@ -350,20 +367,20 @@ impl App {
                                 .map(|n| n.to_string_lossy().to_string())
                                 .unwrap_or_default();
                             let sz = fs::metadata(&out).map(|m| m.len()).unwrap_or(0);
-                            format!("Criado: {} ({})", n, crate::util::fmt_size(sz))
+                            lang::tf("status.ok.packed", &[&n, &crate::util::fmt_size(sz)])
                         })
                         .map_err(|e| e.to_string())
                 });
             }
             Action::Unpack(p) => {
-                self.start_job("Descompactando".into(), move || {
+                self.start_job(lang::t("status.info.unpacking").into(), move || {
                     archive::unpack(&p)
                         .map(|out| {
                             let n = out
                                 .file_name()
                                 .map(|n| n.to_string_lossy().to_string())
                                 .unwrap_or_default();
-                            format!("Descompactado em: {}", n)
+                            lang::tf("status.ok.unpacked", &[&n])
                         })
                         .map_err(|e| e.to_string())
                 });
@@ -401,7 +418,7 @@ impl App {
                     self.reload(None);
                     self.status.clear();
                 } else {
-                    self.status = "Não é uma pasta".into();
+                    self.status = lang::t("status.error.not_a_folder").into();
                 }
             }
         }
@@ -414,16 +431,16 @@ impl App {
         f: impl FnOnce() -> Result<String, String> + Send + 'static,
     ) {
         if self.busy {
-            self.status = "Já existe uma tarefa em andamento".into();
+            self.status = lang::t("status.info.busy").into();
             return;
         }
         self.busy = true;
-        self.status = format!("{}…", label);
+        self.status = lang::tf("status.info.working", &[&label]);
         let tx = self.job_tx.clone();
         thread::spawn(move || {
             let msg = match safe::run("empacotar", f) {
                 Ok(Ok(m)) => m,
-                Ok(Err(e)) => format!("Erro: {}", e),
+                Ok(Err(e)) => lang::tf("status.error.generic", &[&e]),
                 Err(e) => e,
             };
             let _ = tx.send(msg);
@@ -445,21 +462,21 @@ impl App {
                     }
                     self.sizes.clear();
                     self.reload(Some(&dest));
-                    self.status = "Renomeado".into();
+                    self.status = lang::t("status.ok.renamed").into();
                 }
-                Err(e) => self.status = format!("Erro: {}", e),
+                Err(e) => self.status = lang::tf("status.error.generic", &[&e]),
             },
             InputAction::New => match fsops::create_new(&self.cwd, &text) {
                 Ok(p) => {
                     self.reload(Some(&p));
                     let shown = self.entries.iter().any(|e| e.path == p);
                     self.status = if shown {
-                        "Criado".into()
+                        lang::t("status.ok.created").into()
                     } else {
-                        "Criado (oculto: aperte H para ver)".into()
+                        lang::t("status.ok.created_hidden").into()
                     };
                 }
-                Err(e) => self.status = format!("Erro: {}", e),
+                Err(e) => self.status = lang::tf("status.error.generic", &[&e]),
             },
             InputAction::Go_to_dir => {
                 let raw = text.trim();
@@ -494,7 +511,7 @@ impl App {
                     self.reload(None);
                     self.status.clear();
                 } else {
-                    self.status = "Não é uma pasta".into();
+                    self.status = lang::t("status.error.not_a_folder").into();
                 }
             }
         }
@@ -514,16 +531,16 @@ impl App {
         self.move_list.retain(|x| !paths.contains(x));
 
         self.status = if erros.is_empty() {
-            format!("{} item(ns) deletado(s)", ok)
+            lang::tf("status.ok.deleted", &[&ok])
         } else {
-            format!("{} deletado(s), {} erro(s): {}", ok, erros.len(), erros[0])
+            lang::tf("status.error.deleted_with_errors", &[&ok, &erros.len(), &erros[0]])
         };
         self.invalidate_and_reload();
     }
 
     pub fn paste(&mut self) {
         if self.copy_list.is_empty() && self.move_list.is_empty() {
-            self.status = "Nada para colar (copylist e movelist vazias)".into();
+            self.status = lang::t("status.info.nothing_to_paste").into();
             return;
         }
         let dest = self.cwd.clone();
@@ -542,12 +559,9 @@ impl App {
         }
         self.invalidate_and_reload();
         self.status = if errs.is_empty() {
-            format!("Colado: {} copiado(s), {} movido(s)", copied, moved)
+            lang::tf("status.ok.pasted", &[&copied, &moved])
         } else {
-            format!(
-                "{} copiado(s), {} movido(s); erro: {}",
-                copied, moved, errs[0]
-            )
+            lang::tf("status.error.pasted_with_errors", &[&copied, &moved, &errs[0]])
         };
     }
 }

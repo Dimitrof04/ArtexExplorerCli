@@ -66,7 +66,7 @@ Background = #771259
 TextColor = #ff00bf
 ```
 ## **My Config**
-<img src=src/assents/@Dimitrof04.PNG></img>
+<img src=src/assents/@Dimitrof04Config.PNG></img>
 ```ini
 [General]
 Maxfloat = 1

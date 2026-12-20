@@ -1,6 +1,6 @@
 # ArtexExplorer
 
-## A terminal-based file explorer written in Rust (`ArtexExplorerCLI`).
+## A terminal-based file explorer written in Rust (`ArtexExplorerCLI`)
 
 # Keys
 
@@ -29,7 +29,7 @@
 <img src=src/assents/Default.PNG></img>
 ## **Moon**
 <img src=src/assents/Moon.PNG></img>
-```
+```ini
 [General]
 Corner = #
 selected = ●
@@ -43,9 +43,9 @@ TextColor = #2ed5ff
 [Selected]
 Background = #2ed5ff
 ```
-## **My Config**
-<img src=src/assents/@Dimitrof04.PNG></img>
-```
+## **DragonFruit**
+<img src=src/assents/DragonFruit.PNG></img>
+```ini
 [General]
 Maxfloat = 1
 Mode = Linux
@@ -64,6 +64,28 @@ TextColor = #771259
 [Selected]
 Background = #771259
 TextColor = #ff00bf
+```
+## **My Config**
+<img src=src/assents/@Dimitrof04.PNG></img>
+```ini
+[General]
+Maxfloat = 1
+Mode = Linux
+selected = >
+BarFill = ●
+BarWidth = 5
+[TopBar]
+Left = "{username} {path}"
+Center = "{dd}/{mm} | {hh}:{mn}:{ss}"
+Right = "DPS : {dps} | {selected} | {total}"
+[BottomBar]
+Right = "{version}"
+[Normal]
+Background = #000000
+TextColor = #80215b
+[Selected]
+Background = #000000
+TextColor = #ff009d
 ```
 
 ## Configs

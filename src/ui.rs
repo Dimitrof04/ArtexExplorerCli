@@ -87,6 +87,7 @@ struct BarContext {
     selected: String,
     total: String,
     Dname: String,
+    dps: String,
     size: String,
     date: String,
     time: String,
@@ -156,6 +157,7 @@ impl BarContext {
             monthy,
             year,
             Intens: env!("CARGO_PKG_VERSION").to_string(),
+            dps: app.dps.to_string(),
         }
     }
 
@@ -177,7 +179,6 @@ impl BarContext {
             .replace("{path}", &self.path)
             .replace("{username}", &self.username)
             .replace("{version}", &self.version)
-            // A1.1 Flags
             .replace("{Intens}", &self.Intens)
             .replace("{Fname}", &self.Fname)
             .replace("{hh}", hh)
@@ -186,6 +187,7 @@ impl BarContext {
             .replace("{dd}", &self.day)
             .replace("{mm}", &self.monthy)
             .replace("{yy}", &self.year)
+            .replace("{dps}", &self.dps)
     }
 }
 

@@ -20,6 +20,7 @@
 | **H** | Show or hide hidden files |
 | **P** | To shorten the path |
 | **Z** | pack or unpack a file or folder |
+| **L** | Opens the language menu |
 | **G** | go to a folder | `(cd)` |
 | **Shift + G** | Open the partition menu |
 
@@ -76,7 +77,7 @@ TextColor = #ff00bf
 | **Corner** | `char` | + |
 | **selected** | `char` | * |
 | **ShowKeys** | `int` | 1 |
-| **AutoRefresh** | `int` | 500 |
+| **Language** | `string` | enus |
 | **ClosePath** | `int` | 0 | 
 | **BarFill** | `char` | █ |
 | **BarEmpty** | `char` | ░ |
@@ -132,6 +133,14 @@ TextColor = #ff00bf
 | **total** | `Disk` | Total storage capacity |
 | **path** | `Disk` | The path to the partition |
 | **label** | `Disk` | The name of the partition |
+
+## Location files
+### Config File
+#### - **Linux:** `~/.config/ArtexExplorer/Config.ini`
+#### - **Windows:** `%LOCALAPPDATA%\ArtexExplorer\Config.ini`
+### Fan Languages
+#### **Linux:** `~/.config/ArtexExplorer/Fan_Languages/`
+#### - **Windows:** `%LOCALAPPDATA%\ArtexExplorer\Fan_Languages\`
 
 # Prerequisites
 
@@ -238,13 +247,6 @@ ArtexExplorer
 # or by specifying an initial directory:
 ArtexExplorer /path/to/directory
 ```
-
-## Configuration (`Config.ini`)
-
-## Location
-
-### - **Linux:** `~/.config/ArtexExplorer/Config.ini`
-### - **Windows:** `%LOCALAPPDATA%\ArtexExplorer\Config.ini`
 
 # Alerts
 

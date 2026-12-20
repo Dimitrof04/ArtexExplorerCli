@@ -15,6 +15,7 @@ use crossterm::{
 use crate::{
     app::{App, Entry, Mode},
     config::Config,
+    lang,
     menu::Menu,
     util::{fit, fmt_size_with_precision, format_path_mode, parse_hex_color, short_path, system_date_time, trunc_start},
 };
@@ -125,9 +126,9 @@ impl BarContext {
             None => String::new(),
         };
         let entry_type = match selected {
-            Some(e) if e.is_parent => "Parent".into(),
-            Some(e) if e.is_dir => "Folder".into(),
-            Some(_) => "File".into(),
+            Some(e) if e.is_parent => lang::t("ui.type.parent").into(),
+            Some(e) if e.is_dir => lang::t("ui.type.folder").into(),
+            Some(_) => lang::t("ui.type.file").into(),
             None => String::new(),
         };
         let (date, time) = system_date_time();
@@ -318,7 +319,7 @@ fn menu_rows(m: &Menu, inner: usize, selected_char: char) -> Vec<(String, bool)>
     }
     v.push((boxed("", tw), false));
     v.push((
-        boxed("W/S ou setas movem | Enter/O escolhe | 1-9 atalho | Esc cancela", tw),
+        boxed(lang::t("ui.menu_hint"), tw),
         false,
     ));
     v
@@ -571,7 +572,7 @@ fn list_rows(app: &App, visible: usize, w: usize, theme: &UiTheme) -> Vec<(Strin
             _ => String::new(),
         };
         let items = match (e.is_dir, e.items) {
-            (true, Some(n)) => format!("{}itens", n),
+            (true, Some(n)) => lang::tf("ui.items", &[&n]),
             (true, None) => "-".into(),
             _ => String::new(),
         };
@@ -589,8 +590,8 @@ fn list_rows(app: &App, visible: usize, w: usize, theme: &UiTheme) -> Vec<(Strin
 
         let vals = RowValues {
             name: display_name(e),
-            kind: if e.is_dir { "Folder" } else { "File" }.into(),
-            hidden: if e.hidden { "Hidden" } else { "Visible" }.into(),
+            kind: if e.is_dir { lang::t("ui.type.folder") } else { lang::t("ui.type.file") }.into(),
+            hidden: if e.hidden { lang::t("ui.hidden.yes") } else { lang::t("ui.hidden.no") }.into(),
             size,
             items,
             date,
@@ -697,11 +698,7 @@ pub fn draw(app: &mut App, out: &mut impl Write) -> io::Result<()> {
 
     // ---- ajuda (controlada por General.ShowKeys)
     if theme.show_keys {
-        let help = [
-            "H show/hide W/Up Up S/Down Down O/Enter open R Rename N New P short path G go to folder", 
-            "D delete C copy X cut V Paste Z zip/unzip Ctrl+C close Shift+G open partition menu", 
-            "Shift+C add to copylist Shift+X add to movelist Shift+D add to deletelist",
-        ];
+        let help = lang::lines("help");
 
         for (i, l) in help.iter().enumerate() {
             queue!(
@@ -716,13 +713,10 @@ pub fn draw(app: &mut App, out: &mut impl Write) -> io::Result<()> {
     // ---- status / prompt
     let status = match &app.mode {
         Mode::Input { prompt, buf, .. } => format!("{}{}_", prompt, buf),
-        Mode::Confirm { text, .. } => format!("{} (y/n)", text),
-        _ => format!(
-            "[CopyList:{} MoveList:{} DeleteList:{}] {}",
-            app.copy_list.len(),
-            app.move_list.len(),
-            app.delete_list.len(),
-            app.status
+        Mode::Confirm { text, .. } => lang::tf("ui.confirm", &[&text]),
+        _ => lang::tf(
+            "ui.lists",
+            &[&app.copy_list.len(), &app.move_list.len(), &app.delete_list.len(), &app.status],
         ),
     };
     queue!(

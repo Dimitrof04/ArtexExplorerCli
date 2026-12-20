@@ -1,0 +1,122 @@
+{
+    // ======================================================================
+    //  Português (Brasil)  -  src/languages/ptbr.jsonc
+    //
+    //  Como funciona:
+    //   - Os grupos viram chaves com ponto: status.ok.renamed
+    //   - {} é trocado pelos valores, na ordem. Também dá pra usar {0}, {1}...
+    //     quando a ordem das palavras muda em outro idioma.
+    //   - ptbr.jsonc e enus.jsonc precisam ter as MESMAS chaves
+    //     (o `cargo test` avisa se faltar alguma).
+    // ======================================================================
+
+    "meta": {
+        "name": "Português (Brasil)",
+        "code": "ptbr"
+    },
+
+    // ---------------------------------------------------- barra de ajuda
+    // (aparece quando General.ShowKeys = 1; uma linha por item da lista)
+    "help": [
+        "W/Up Para Cima S/Down Para Baixo O/Enter Abrir R Nomear N Novo Arquivo P Caminho Curto G ir pra pasta L Idioma",
+        "C copiar X cortar V colar D deletar Z zip/unzip H Mostrar/Esconder Shift+G Abrir menu de particoes, U Atualizar, Ctrl+C Fechar",
+        "Shift+C Adicionar na lista de copias Shift+X Adicionar na lista de cortes Shift+D Adicionar na lista de deletar"
+    ],
+
+    // ---------------------------------------------------- textos da tela
+    "ui": {
+        // coluna {type}
+        "type": {
+            "parent": "Pai",
+            "folder": "Pasta",
+            "file": "Arquivo"
+        },
+        // coluna {hidden}
+        "hidden": {
+            "yes": "Oculto",
+            "no": "Visível"
+        },
+        "items": "{}itens",                 // coluna {Intens}: quantidade de itens da pasta
+        "confirm": "{} (s/n)",              // pergunta de confirmação (aceita s ou y)
+        "lists": "[Copiar:{} Cortar:{} Deletar:{}] {}",   // linha de status: tamanho das listas + mensagem
+        "menu_hint": "W/S ou setas movem | Enter/O escolhe | 1-9 atalho | Esc cancela"
+    },
+
+    // ---------------------------------------------------- menus
+    "menu": {
+        "run": "Executar",
+        "unpack": "Descompactar aqui (cria uma pasta)",
+        "open_system": "Abrir no programa padrão do sistema",
+        "open_nano": "Abrir no nano",
+        "native_ro": "Editor nativo — ReadOnly (só leitura)",
+        "native_rw": "Editor nativo — Write+Read (ler e editar)",
+        "open_title": "Abrir \"{}\"",
+        "disk_title": "Abrir Particao : ",
+        "archive_title": "Empacotar / descompactar \"{}\"",
+        "pack_zip": "Empacotar como .zip",
+        "pack_targz": "Empacotar como .tar.gz",
+        "language_title": "Idioma - pasta de traduções de fãs: {}"
+    },
+
+    // ---------------------------------------------------- perguntas / campos de digitar
+    "prompt": {
+        "new": "Novo (termine com / para criar pasta): ",
+        "rename": "Renomear para: ",
+        "goto": "Caminhar para: ",
+        "confirm_delete_many": "Deletar {} itens marcados?",
+        "confirm_delete_one": "Deletar \"{}\"?"
+    },
+
+    // ---------------------------------------------------- mensagens de status
+    "status": {
+        // deu certo
+        "ok": {
+            "renamed": "Renomeado",
+            "created": "Criado",
+            "created_hidden": "Criado (oculto: aperte H para ver)",
+            "deleted": "{} item(ns) deletado(s)",
+            "pasted": "Colado: {} copiado(s), {} movido(s)",
+            "opening_default": "Abrindo no programa padrão…",
+            "nano_closed": "nano fechado",
+            "program_started": "Programa iniciado",
+            "packed": "Criado: {} ({})",               // nome, tamanho
+            "unpacked": "Descompactado em: {}",
+            "language_changed": "Idioma: {} (para deixar fixo: Language = {} no Config.ini)"
+        },
+        // avisos / andamento
+        "info": {
+            "busy": "Já existe uma tarefa em andamento",
+            "working": "{}…",                           // "<tarefa>…"
+            "packing": "Empacotando em {}",             // .zip / .tar.gz
+            "unpacking": "Descompactando",
+            "nothing_to_paste": "Nada para colar (copylist e movelist vazias)",
+            "cancelled": "Cancelado",
+            "hidden_shown": "Mostrando ocultos",
+            "hidden_hidden": "Ocultando ocultos",
+            "delete_marked": "Marcado para deletar ({})",
+            "delete_unmarked": "Desmarcado ({})",
+            "copylist_one": "Copylist = 1 item",
+            "movelist_one": "Movelist = 1 item",
+            "copylist_added": "Adicionado à copylist",
+            "copylist_removed": "Removido da copylist",
+            "movelist_added": "Adicionado à movelist",
+            "movelist_removed": "Removido da movelist"
+        },
+        // erros
+        "error": {
+            "generic": "Erro: {}",
+            "not_a_folder": "Não é uma pasta",
+            "read_dir": "Erro ao ler a pasta: {}",
+            "no_access": "Sem acesso: {}",
+            "config_fallback": "Config padrão (erro ao carregar): {}",
+            "open_failed": "Não consegui abrir: {}",
+            "nano": "Erro no nano: {}",
+            "terminal": "Erro de terminal: {}",
+            "editor": "Editor: {}",
+            "run": "Erro ao executar: {}",
+            "deleted_with_errors": "{} deletado(s), {} erro(s): {}",
+            "pasted_with_errors": "{} copiado(s), {} movido(s); erro: {}",
+            "language": "Não consegui trocar o idioma: {}"
+        }
+    }
+}

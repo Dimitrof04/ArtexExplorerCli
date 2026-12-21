@@ -73,14 +73,15 @@ fn add_zip<W: Write + Seek>(zw: &mut ZipWriter<W>, path: &Path, name: &str) -> i
     if ft.is_symlink() {
         return Ok(());
     }
-    let opts = SimpleFileOptions::default()
-        .compression_method(CompressionMethod::Deflated)
-        .large_file(meta.len() > u32::MAX as u64);
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        opts = opts.unix_permissions(meta.permissions().mode() & 0o7777);
-    }
+    #[cfg_attr(not(unix), allow(unused_mut))]
+let mut opts = SimpleFileOptions::default()
+    .compression_method(CompressionMethod::Deflated)
+    .large_file(meta.len() > u32::MAX as u64);
+#[cfg(unix)]
+{
+    use std::os::unix::fs::PermissionsExt;
+    opts = opts.unix_permissions(meta.permissions().mode() & 0o7777);
+}
     if ft.is_dir() {
         zw.add_directory(format!("{}/", name), opts).map_err(zip_err)?;
         for e in fs::read_dir(path)? {

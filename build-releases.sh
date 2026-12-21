@@ -39,6 +39,11 @@ if cargo zigbuild --version >/dev/null 2>&1; then
   HAS_ZIGBUILD=1
 fi
 
+HAS_XWIN=0
+if cargo xwin --version >/dev/null 2>&1; then
+  HAS_XWIN=1
+fi
+
 HAS_CROSS=0
 if command -v cross >/dev/null 2>&1; then
   HAS_CROSS=1
@@ -64,7 +69,14 @@ for T in "${TARGETS[@]}"; do
 
   echo "[$T] Compilando em modo release..."
   BUILD_OK=0
-  if [[ "$T" == *"-windows-"* ]]; then
+
+    if [[ "$T" == *"-windows-msvc" ]]; then
+    if [ "$HAS_XWIN" -eq 1 ]; then
+      cargo xwin build --release --target "$T" && BUILD_OK=1
+    else
+      echo "[$T] cargo-xwin nao instalado." >&2
+    fi
+  elif [[ "$T" == *"-windows-gnu" ]]; then
     if [ "$HAS_ZIGBUILD" -eq 1 ]; then
       cargo zigbuild --release --target "$T" && BUILD_OK=1
     elif [ "$HAS_CROSS" -eq 1 ]; then

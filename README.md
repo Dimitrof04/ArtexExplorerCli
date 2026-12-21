@@ -66,6 +66,9 @@ Background = #000000
 TextColor = #ff009d
 ```
 
+# [Download : **ClickHere**](https://github.com/Dimitrof04/ArtexExplorerCli/releases/)
+## **! Although it is rare, if a version for your processor is not available on the "release" page, you will need to install the program**
+
 # Installation
 
 ```sh

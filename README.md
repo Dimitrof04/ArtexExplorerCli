@@ -172,7 +172,7 @@ ArtexExplorer /path/to/directory
 | **path** | `Misc` | The path to the folder |
 | **username** | `Misc` | Your username |
 | **version** | `Misc` | The version of Artex Explorer |
-| **ShowDPS** | `Misc` | Shows how many drawings per second are being generated |
+| **dps** | `Misc` | Shows how many drawings per second are being generated |
 | --- | **Time** | Time Flags |
 | **hh** | `Time` | The current hour |
 | **mn** | `Time` | The current minutes |

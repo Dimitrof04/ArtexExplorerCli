@@ -1,13 +1,10 @@
 //! Abrir / executar arquivos fora do explorador (programa padrão, nano, executáveis).
 
 use std::{
-    fs::{self, File},
-    io::{self, Read, Seek, SeekFrom},
-    path::{Path, PathBuf},
-    process::{Command, ExitStatus, Stdio},
+    fs::{self, File}, io::{self, Read, Seek, SeekFrom, Write}, path::{Path, PathBuf}, process::{Command, ExitStatus, Stdio},
 };
 
-use crate::{term, util};
+use crate::{lang, term, util};
 
 fn ext_of(p: &Path) -> String {
     p.extension()
@@ -159,4 +156,33 @@ pub fn run_console(path: &Path) -> String {
     println!("\n[{}] — pressione Enter para voltar", msg);
     term::pause();
     msg
+}
+
+pub fn run_shell(cmd: &str, cwd: &Path) -> String {
+    #[cfg(windows)]
+    let mut c = {
+        use std::os::windows::process::CommandExt;
+        let mut c = Command::new("cmd");
+        c.arg("/C").raw_arg(cmd);
+        c
+    };
+    #[cfg(not(windows))]
+    let mut c = {
+        let mut c = Command::new("sh");
+        c.arg("-c").arg(cmd);
+        c
+    };
+
+    let result = c.current_dir(cwd).status();
+
+    // pausa para dar tempo de ler a saída antes de voltar para o explorador
+    print!("\n{}", lang::t("status.info.press_enter"));
+    let _ = io::stdout().flush();
+    let _ = io::stdin().read_line(&mut String::new());
+
+    match result {
+        Ok(s) if s.success() => lang::t("status.ok.command_done").into(),
+        Ok(s) => lang::tf("status.error.command_exit", &[&s.code().unwrap_or(-1)]),
+        Err(e) => lang::tf("status.error.run", &[&e]),
+    }
 }

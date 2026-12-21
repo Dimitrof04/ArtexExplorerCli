@@ -19,6 +19,7 @@ mod safe;
 mod sizes;
 mod term;
 mod ui;
+mod shell;
 mod util;
 
 use std::{

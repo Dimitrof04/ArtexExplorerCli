@@ -15,7 +15,7 @@
     "help": [
         "W/Up Up S/Down Down O/Enter Open R Rename N New File P Short path G Go to folder L Language",
         "C Copy X Cut V Paste D Delete Z Zip/unzip H Show/Hide Shift+G Open partition menu, U Refresh, Ctrl+C Close",
-        "Shift+C Add to copy list Shift+X Add to cut list Shift+D Add to delete list"
+        "Shift+C Add to copy list Shift+X Add to cut list Shift+D Add to delete list, : Run command"
     ],
 
     // ---------------------------------------------------- screen texts
@@ -32,7 +32,15 @@
         "items": "{}items",
         "confirm": "{} (y/n)",
         "lists": "[Copy:{} Cut:{} Delete:{}] {}",
-        "menu_hint": "W/S or arrows move | Enter/O select | 1-9 shortcut | Esc cancel"
+        "menu_hint": "W/S or arrows move | Enter/O select | 1-9 shortcut | Esc cancel",
+        // command output window (: key)
+        "output": {
+            "running": "running · Esc cancels",
+            "ok": "ok",
+            "exit": "exited with code {}",
+            "cancelled": "cancelled",
+            "hint_done": "Esc/q/Enter closes | arrows/PgUp/PgDn scroll"
+        }
     },
 
     // ---------------------------------------------------- menus
@@ -57,7 +65,8 @@
         "rename": "Rename to: ",
         "goto": "Go to: ",
         "confirm_delete_many": "Delete {} marked items?",
-        "confirm_delete_one": "Delete \"{}\"?"
+        "confirm_delete_one": "Delete \"{}\"?",
+        "run": "Run command : "
     },
 
     // ---------------------------------------------------- status messages
@@ -73,7 +82,8 @@
             "program_started": "Program started",
             "packed": "Created: {} ({})",
             "unpacked": "Extracted to: {}",
-            "language_changed": "Language: {} (to make it permanent: Language = {} in Config.ini)"
+            "language_changed": "Language: {} (to make it permanent: Language = {} in Config.ini)",
+            "command_done": "Command executed"
         },
         "info": {
             "busy": "A task is already running",
@@ -91,7 +101,8 @@
             "copylist_added": "Added to copy list",
             "copylist_removed": "Removed from copy list",
             "movelist_added": "Added to cut list",
-            "movelist_removed": "Removed from cut list"
+            "movelist_removed": "Removed from cut list",
+            "press_enter": "[Press Enter to Go Back]"
         },
         "error": {
             "generic": "Error: {}",
@@ -106,7 +117,8 @@
             "run": "Error running: {}",
             "deleted_with_errors": "{} deleted, {} error(s): {}",
             "pasted_with_errors": "{} copied, {} moved; error: {}",
-            "language": "Could not change language: {}"
+            "language": "Could not change language: {}",
+            "command_exit": "Command finished with code {}"
         }
     }
 }

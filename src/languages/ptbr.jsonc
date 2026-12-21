@@ -20,7 +20,7 @@
     "help": [
         "W/Up Para Cima S/Down Para Baixo O/Enter Abrir R Nomear N Novo Arquivo P Caminho Curto G ir pra pasta L Idioma",
         "C copiar X cortar V colar D deletar Z zip/unzip H Mostrar/Esconder Shift+G Abrir menu de particoes, U Atualizar, Ctrl+C Fechar",
-        "Shift+C Adicionar na lista de copias Shift+X Adicionar na lista de cortes Shift+D Adicionar na lista de deletar"
+        "Shift+C Adicionar na lista de copias Shift+X Adicionar na lista de cortes Shift+D Adicionar na lista de deletar, : Rodar comando"
     ],
 
     // ---------------------------------------------------- textos da tela
@@ -39,7 +39,15 @@
         "items": "{}itens",                 // coluna {Intens}: quantidade de itens da pasta
         "confirm": "{} (s/n)",              // pergunta de confirmação (aceita s ou y)
         "lists": "[Copiar:{} Cortar:{} Deletar:{}] {}",   // linha de status: tamanho das listas + mensagem
-        "menu_hint": "W/S ou setas movem | Enter/O escolhe | 1-9 atalho | Esc cancela"
+        "menu_hint": "W/S ou setas movem | Enter/O escolhe | 1-9 atalho | Esc cancela",
+        // janela de saída do comando (tecla :)
+        "output": {
+            "running": "rodando · Esc cancela",
+            "ok": "ok",
+            "exit": "saiu com código {}",
+            "cancelled": "cancelado",
+            "hint_done": "Esc/q/Enter fecha | setas/PgUp/PgDn rolam"
+        }
     },
 
     // ---------------------------------------------------- menus
@@ -64,7 +72,8 @@
         "rename": "Renomear para: ",
         "goto": "Caminhar para: ",
         "confirm_delete_many": "Deletar {} itens marcados?",
-        "confirm_delete_one": "Deletar \"{}\"?"
+        "confirm_delete_one": "Deletar \"{}\"?",
+        "run": "Comando : "
     },
 
     // ---------------------------------------------------- mensagens de status
@@ -81,7 +90,8 @@
             "program_started": "Programa iniciado",
             "packed": "Criado: {} ({})",               // nome, tamanho
             "unpacked": "Descompactado em: {}",
-            "language_changed": "Idioma: {} (para deixar fixo: Language = {} no Config.ini)"
+            "language_changed": "Idioma: {} (para deixar fixo: Language = {} no Config.ini)",
+            "command_done": "Comando executado"
         },
         // avisos / andamento
         "info": {
@@ -100,7 +110,8 @@
             "copylist_added": "Adicionado à copylist",
             "copylist_removed": "Removido da copylist",
             "movelist_added": "Adicionado à movelist",
-            "movelist_removed": "Removido da movelist"
+            "movelist_removed": "Removido da movelist",
+            "press_enter": "[Enter pra Voltar]"
         },
         // erros
         "error": {
@@ -116,7 +127,8 @@
             "run": "Erro ao executar: {}",
             "deleted_with_errors": "{} deletado(s), {} erro(s): {}",
             "pasted_with_errors": "{} copiado(s), {} movido(s); erro: {}",
-            "language": "Não consegui trocar o idioma: {}"
+            "language": "Não consegui trocar o idioma: {}",
+            "command_exit": "Comando terminou com código {}"
         }
     }
 }

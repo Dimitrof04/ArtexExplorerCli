@@ -154,6 +154,8 @@ if ! command -v cargo >/dev/null 2>&1; then
     exit 1
 fi
 
+$SUDO rm -f "$BIN_PATH"
+
 # ---------- build e link ----------
 echo "[1/2] Compilando ArtexExplorerCLI em modo release..."
 (cd "$REPO_DIR" && cargo build --release)
@@ -166,7 +168,6 @@ fi
 chmod +x "$BIN_PATH"
 
 echo "[2/2] Criando link simbolico em $LINK_PATH..."
-$SUDO rm -f "$LINK_PATH"
 $SUDO ln -sf "$BIN_PATH" "$LINK_PATH"
 
 echo "Instalacao concluida! Execute: ArtexExplorer"

@@ -5,8 +5,7 @@ use crossterm::event::{KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
 use crate::{
     app::{App, InputAction, Mode},
     editor::EditorEvent,
-    fsops,
-    lang,
+    fsops, lang,
     menu::{self, Action, MenuResult},
     safe,
 };
@@ -20,7 +19,7 @@ impl App {
         let ctrl_c = k.modifiers.contains(KeyModifiers::CONTROL)
             && matches!(k.code, KeyCode::Char('c' | 'C'));
         // Ctrl+C fecha tudo, menos dentro do editor (lá ele só fecha o editor)
-        if ctrl_c && !matches!(self.mode, Mode::Editor(_)) {
+        if ctrl_c && !matches!(self.mode, Mode::Editor(_) | Mode::Output(_)) {
             return true;
         }
         if let Err(msg) = safe::run("teclado", || self.dispatch(k)) {
@@ -88,6 +87,10 @@ impl App {
                     self.invalidate_and_reload();
                 }
             },
+            Mode::Output(o) => {
+                self.mode = Mode::Output(o); // devolve o modo antes de tratar a tecla
+                self.output_key(k.code, k.modifiers.contains(KeyModifiers::CONTROL));
+            }
         }
     }
 
@@ -217,10 +220,55 @@ impl App {
                     };
                 }
             }
+            KeyCode::Char(':') => {
+                self.mode = Mode::Input {
+                    prompt: lang::t("prompt.run").into(),
+                    buf: String::new(),
+                    action: InputAction::RunCommand,
+                };
+            }
             KeyCode::Char('G') => self.open_disklist(),
             KeyCode::Char('l' | 'L') => self.open_langmenu(),
             KeyCode::Char('v' | 'V') => self.paste(),
             _ => {}
+        }
+    }
+    pub fn output_key(&mut self, code: KeyCode, ctrl: bool) {
+        let mut close = false;
+        if let Mode::Output(o) = &mut self.mode {
+            match code {
+                KeyCode::Char('c') if ctrl => o.kill(),
+                KeyCode::Esc => {
+                    if o.is_running() {
+                        o.kill()
+                    } else {
+                        close = true
+                    }
+                }
+                KeyCode::Enter => {
+                    if o.is_running() {
+                        o.send_input()
+                    } else {
+                        close = true
+                    }
+                }
+                KeyCode::Backspace => {
+                    o.input.pop();
+                }
+                KeyCode::Char('q') if !o.is_running() => close = true,
+                KeyCode::Char(c) if !ctrl && o.is_running() => o.input.push(c),
+                KeyCode::Up => o.scroll_up(1),
+                KeyCode::Down => o.scroll_down(1),
+                KeyCode::PageUp => o.scroll_up(10),
+                KeyCode::PageDown => o.scroll_down(10),
+                KeyCode::Home => o.scroll_up(usize::MAX / 2),
+                KeyCode::End => o.scroll = 0,
+                _ => {}
+            }
+        }
+        if close {
+            self.mode = Mode::Normal;
+            self.invalidate_and_reload();
         }
     }
 }

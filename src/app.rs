@@ -12,13 +12,15 @@ use crate::{
     archive,
     config::{Config, DEFAULT_CONFIG},
     editor::Editor,
-    fsops,
-    lang,
+    fsops, lang,
     menu::{self, Action, Menu},
     open, safe,
     sizes::Sizes,
     term,
 };
+
+use crate::shell::Output;
+use crossterm::event::KeyCode;
 
 #[derive(Clone)]
 pub struct Entry {
@@ -35,6 +37,7 @@ pub enum InputAction {
     Rename(PathBuf),
     New,
     Go_to_dir,
+    RunCommand,
 }
 
 pub enum Mode {
@@ -50,6 +53,7 @@ pub enum Mode {
     },
     Menu(Menu),
     Editor(Box<Editor>),
+    Output(Box<Output>),
 }
 
 pub struct App {
@@ -93,11 +97,18 @@ impl App {
         let (job_tx, job_rx) = mpsc::channel();
         let (config, config_err) = match Config::init() {
             Ok(c) => (c, None),
-            Err(e) => (Config::with_default("", DEFAULT_CONFIG), Some(e.to_string())),
+            Err(e) => (
+                Config::with_default("", DEFAULT_CONFIG),
+                Some(e.to_string()),
+            ),
         };
         // General.Language: nome do arquivo em src/languages (ptbr, enus, ...).
         // Se o arquivo não existir ou tiver erro, cai para ptbr e mostra o aviso no status.
-        let lang_warn = lang::init(&config.get_or("General", "Language", lang::DEFAULT_LANG).to_string());
+        let lang_warn = lang::init(
+            &config
+                .get_or("General", "Language", lang::DEFAULT_LANG)
+                .to_string(),
+        );
         let init_status = match (config_err, lang_warn) {
             (Some(e), _) => lang::tf("status.error.config_fallback", &[&e]),
             (None, Some(w)) => w,
@@ -127,7 +138,7 @@ impl App {
             status: init_status,
             sizes: Sizes::new(),
             config,
-            dps : 0,
+            dps: 0,
             busy: false,
             last_refresh: Instant::now(),
             cwd_mtime: None,
@@ -262,6 +273,11 @@ impl App {
             if current_mtime != self.cwd_mtime {
                 let keep = self.current().map(|e| e.path.clone());
                 self.reload(keep.as_deref());
+                changed = true;
+            }
+        }
+        if let Mode::Output(o) = &mut self.mode {
+            if o.poll() {
                 changed = true;
             }
         }
@@ -516,10 +532,20 @@ impl App {
                     self.status = lang::t("status.error.not_a_folder").into();
                 }
             }
+            InputAction::RunCommand => {
+                let cmd = text.trim().to_string();
+                if cmd.is_empty() {
+                    return;
+                }
+                match Output::start(&cmd, &self.cwd) {
+                    Ok(o) => self.mode = Mode::Output(Box::new(o)),
+                    Err(e) => self.status = lang::tf("status.error.run", &[&e]),
+                }
+            }
         }
     }
 
-    pub fn do_delete(&mut self,paths: Vec<PathBuf>) {
+    pub fn do_delete(&mut self, paths: Vec<PathBuf>) {
         let mut ok = 0;
         let mut erros = Vec::new();
         for p in &paths {
@@ -535,7 +561,10 @@ impl App {
         self.status = if erros.is_empty() {
             lang::tf("status.ok.deleted", &[&ok])
         } else {
-            lang::tf("status.error.deleted_with_errors", &[&ok, &erros.len(), &erros[0]])
+            lang::tf(
+                "status.error.deleted_with_errors",
+                &[&ok, &erros.len(), &erros[0]],
+            )
         };
         self.invalidate_and_reload();
     }
@@ -563,7 +592,10 @@ impl App {
         self.status = if errs.is_empty() {
             lang::tf("status.ok.pasted", &[&copied, &moved])
         } else {
-            lang::tf("status.error.pasted_with_errors", &[&copied, &moved, &errs[0]])
+            lang::tf(
+                "status.error.pasted_with_errors",
+                &[&copied, &moved, &errs[0]],
+            )
         };
     }
 }

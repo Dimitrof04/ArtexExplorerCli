@@ -8,16 +8,23 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use crossterm::{
     cursor::{Hide, MoveTo},
     queue,
-    style::{Attribute, Color, Print, ResetColor, SetAttribute, SetBackgroundColor, SetForegroundColor},
+    style::{
+        Attribute, Color, Print, ResetColor, SetAttribute, SetBackgroundColor, SetForegroundColor,
+    },
     terminal::{self, Clear, ClearType},
 };
+
+use crate::shell::Output;
 
 use crate::{
     app::{App, Entry, Mode},
     config::Config,
     lang,
     menu::Menu,
-    util::{fit, fmt_size_with_precision, format_path_mode, parse_hex_color, short_path, system_date_time, trunc_start},
+    util::{
+        fit, fmt_size_with_precision, format_path_mode, parse_hex_color, short_path,
+        system_date_time, trunc_start,
+    },
 };
 
 /// Formato usado quando `[File] format` não existe no Config.ini (igual ao layout antigo).
@@ -49,6 +56,29 @@ pub fn terminal_transparent(cfg: &Config) -> bool {
         .or_else(|| cfg.get_as::<u8>("General", "TerminalTransparency"))
         .unwrap_or(0)
         != 0
+}
+
+fn output_rows(o: &Output, inner: usize, visible: usize) -> Vec<(String, bool)> {
+    let state = match &o.exit {
+        None => lang::t("ui.output.running").to_string(),
+        Some(s) => s.clone(),
+    };
+    let head = format!(" $ {}  [{}]", o.title, state);
+    let mut rows = vec![(format!("|{}|", fit(&head, inner)), false)];
+
+    let live = o.live_line();
+    let total = o.lines.len() + 1; // +1 = linha em andamento
+    let end = total.saturating_sub(o.scroll);
+    let start = end.saturating_sub(visible.saturating_sub(1));
+    for i in start..end {
+        let text = if i < o.lines.len() {
+            o.lines[i].as_str()
+        } else {
+            live.as_str()
+        };
+        rows.push((format!("|{}|", fit(&format!(" {}", text), inner)), false));
+    }
+    rows
 }
 
 impl UiTheme {
@@ -356,10 +386,7 @@ fn menu_rows(m: &Menu, inner: usize, selected_char: char) -> Vec<(String, bool)>
         v.push((boxed(&line, tw), sel));
     }
     v.push((boxed("", tw), false));
-    v.push((
-        boxed(lang::t("ui.menu_hint"), tw),
-        false,
-    ));
+    v.push((boxed(lang::t("ui.menu_hint"), tw), false));
     v
 }
 
@@ -424,7 +451,9 @@ fn parse_ymd_hms(date: &str, time: &str) -> Option<i64> {
 fn local_offset_secs() -> i64 {
     let (date, time) = system_date_time();
     let now = unix_secs(SystemTime::now());
-    parse_ymd_hms(&date, &time).map_or(0, |local| ((local - now) as f64 / 900.0).round() as i64 * 900)
+    parse_ymd_hms(&date, &time).map_or(0, |local| {
+        ((local - now) as f64 / 900.0).round() as i64 * 900
+    })
 }
 
 /// Data e hora de modificação do arquivo/pasta (vazio se não der para ler ou for o "..").
@@ -503,7 +532,9 @@ fn make_bar(pct: Option<f64>, width: usize, fill: char, empty: char) -> String {
     let Some(p) = pct else {
         return " ".repeat(width);
     };
-    let filled = ((p / 100.0) * width as f64).round().clamp(0.0, width as f64) as usize;
+    let filled = ((p / 100.0) * width as f64)
+        .round()
+        .clamp(0.0, width as f64) as usize;
     std::iter::repeat(fill)
         .take(filled)
         .chain(std::iter::repeat(empty).take(width - filled))
@@ -597,10 +628,14 @@ fn list_rows(app: &App, visible: usize, w: usize, theme: &UiTheme) -> Vec<(Strin
         } else {
             ' '
         };
-        let mark = match (app.copy_list.contains(&e.path), app.move_list.contains(&e.path), app.delete_list.contains(&e.path)) {
+        let mark = match (
+            app.copy_list.contains(&e.path),
+            app.move_list.contains(&e.path),
+            app.delete_list.contains(&e.path),
+        ) {
             (true, true, true) => 'b',
             (true, false, false) => 'C',
-            (false, true, false) =>  'X',
+            (false, true, false) => 'X',
             (false, false, true) => 'D',
             _ => ' ',
         };
@@ -628,8 +663,18 @@ fn list_rows(app: &App, visible: usize, w: usize, theme: &UiTheme) -> Vec<(Strin
 
         let vals = RowValues {
             name: display_name(e),
-            kind: if e.is_dir { lang::t("ui.type.folder") } else { lang::t("ui.type.file") }.into(),
-            hidden: if e.hidden { lang::t("ui.hidden.yes") } else { lang::t("ui.hidden.no") }.into(),
+            kind: if e.is_dir {
+                lang::t("ui.type.folder")
+            } else {
+                lang::t("ui.type.file")
+            }
+            .into(),
+            hidden: if e.hidden {
+                lang::t("ui.hidden.yes")
+            } else {
+                lang::t("ui.hidden.no")
+            }
+            .into(),
             size,
             items,
             date,
@@ -637,7 +682,12 @@ fn list_rows(app: &App, visible: usize, w: usize, theme: &UiTheme) -> Vec<(Strin
             percent: pct.map(fmt_percent).unwrap_or_default(),
             bar: make_bar(pct, theme.bar_width, theme.bar_fill, theme.bar_empty),
         };
-        let line = format!("| {}{} {} |", cur, mark, render_row(&theme.file_format, &vals, total));
+        let line = format!(
+            "| {}{} {} |",
+            cur,
+            mark,
+            render_row(&theme.file_format, &vals, total)
+        );
         v.push((line, idx == app.selected));
     }
     v
@@ -688,6 +738,7 @@ pub fn draw(app: &mut App, out: &mut impl Write) -> io::Result<()> {
     // ---- corpo
     let mut rows = match &app.mode {
         Mode::Menu(m) => menu_rows(m, inner, theme.selected_char),
+        Mode::Output(o) => output_rows(o, inner, visible),
         _ => list_rows(app, visible, w, &theme),
     };
     rows.truncate(visible);
@@ -695,7 +746,11 @@ pub fn draw(app: &mut App, out: &mut impl Write) -> io::Result<()> {
     let has_custom_selected = theme.selected_bg.is_some() || theme.selected_fg.is_some();
 
     for row in 0..visible {
-        queue!(out, MoveTo(0, (row + 1) as u16), Clear(ClearType::CurrentLine))?;
+        queue!(
+            out,
+            MoveTo(0, (row + 1) as u16),
+            Clear(ClearType::CurrentLine)
+        )?;
         match rows.get(row) {
             Some((line, true)) => {
                 if has_custom_selected {
@@ -754,7 +809,12 @@ pub fn draw(app: &mut App, out: &mut impl Write) -> io::Result<()> {
         Mode::Confirm { text, .. } => lang::tf("ui.confirm", &[&text]),
         _ => lang::tf(
             "ui.lists",
-            &[&app.copy_list.len(), &app.move_list.len(), &app.delete_list.len(), &app.status],
+            &[
+                &app.copy_list.len(),
+                &app.move_list.len(),
+                &app.delete_list.len(),
+                &app.status,
+            ],
         ),
     };
     queue!(

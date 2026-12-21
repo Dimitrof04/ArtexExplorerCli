@@ -2,28 +2,6 @@
 
 ## A terminal-based file explorer written in Rust (`ArtexExplorerCLI`)
 
-# Keys
-
-| Key | action |
-| --- | --- |
-| **W/UP** | Go up |
-| **S/down** | Go down |
-| **C** | Copies a file |
-| **X** | Cut a file |
-| **D** | Delete a file |
-| **V** | Paste the multiple files or a file |
-| **Shift + C** | Copy multiple files |
-| **Shift + X** | Cut multiple files |
-| **Shift + D** | Delete multiple files |
-| **O/Enter** | Open a file |
-| **N** | Create a file or a folder |
-| **H** | Show or hide hidden files |
-| **P** | To shorten the path |
-| **Z** | pack or unpack a file or folder |
-| **L** | Opens the language menu |
-| **G** | go to a folder | `(cd)` |
-| **Shift + G** | Open the partition menu |
-
 # Themes
 ## **Default**
 <img src=src/assents/Default.PNG></img>
@@ -87,6 +65,56 @@ TextColor = #80215b
 Background = #000000
 TextColor = #ff009d
 ```
+
+# Installation
+
+```sh
+git clone https://github.com/Dimitrof04/ArtexExplorerCli
+cd ArtexExplorerCli
+```
+
+## Linux
+
+```sh
+chmod +x install.sh
+./install.sh
+```
+
+## Windows
+
+```bat
+install.bat
+```
+
+## Usage
+
+```sh
+ArtexExplorer
+# or by specifying an initial directory:
+ArtexExplorer /path/to/directory
+```
+
+# Keys
+
+| Key | action |
+| --- | --- |
+| **W/UP** | Go up |
+| **S/down** | Go down |
+| **C** | Copies a file |
+| **X** | Cut a file |
+| **D** | Delete a file |
+| **V** | Paste the multiple files or a file |
+| **Shift + C** | Copy multiple files |
+| **Shift + X** | Cut multiple files |
+| **Shift + D** | Delete multiple files |
+| **O/Enter** | Open a file |
+| **N** | Create a file or a folder |
+| **H** | Show or hide hidden files |
+| **P** | To shorten the path |
+| **Z** | pack or unpack a file or folder |
+| **L** | Opens the language menu |
+| **G** | go to a folder | `(cd)` |
+| **Shift + G** | Open the partition menu |
 
 ## Configs
 ### General
@@ -165,112 +193,6 @@ TextColor = #ff009d
 ### Fan Languages
 #### **Linux:** `~/.config/ArtexExplorer/Fan_Languages/`
 #### - **Windows:** `%LOCALAPPDATA%\ArtexExplorer\Fan_Languages\`
-
-# Prerequisites
-
-- [Rust and Cargo](https://rustup.rs/) installed
-- Energy :p (optional)
-
-# Pre Installation
-## [Windows Rust Install](https://rust-lang.org/pt-BR/learn/get-started/)
-## Linux
-### Base Arch
-```sh
-# Update System
-Sudo pacman -Syu
-
-# install rust and cargo
-sudo pacman -S --needed rustup base-devel rust git --noconfirm
-```
-### Base Debian ou Ubuntu
-```sh
-# Update System
-sudo apt update
-sudo apt upgrade
-
-# Install rust and cargo
-sudo apt install build-essential rustup git
-rustup-init
-```
-
-## Base Fedora / RHEL
-```sh
-# Update System
-sudo dnf upgrade --refresh
-
-# Install rust and cargo
-sudo dnf install rust cargo rustup git
-rustup-init
-```
-
-## Base Gentoo
-```sh
-# Update System
-sudo emaint sync -a
-sudo emerge --sync
-sudo emerge -uDN @world
-
-sudo emerge --ask --verbose dev-vcs/git
-
-# Install rust and cargo
-sudo emerge --ask dev-lang/rust
-# Pre compilado
-sudo emerge --ask dev-lang/rust-bin
-```
-
-# Installation
-
-# First Step
-
-Clone the repository and enter it
-```
-git clone https://github.com/Dimitrof04/ArtexExplorerCli
-cd ArtexExplorerCli
-```
-
-## Windows
-
-Using the automated script (`cmd` or double-click),
-!it is located inside the repository you cloned
-
-```bat
-install.bat
-```
-
-The `install.bat` script compiles the project in release mode, creates a link to `ArtexExplorer.exe` in `%LOCALAPPDATA%\ArtexExplorer\bin` (using `mklink` — equivalent to `ln -s` — with a fallback to a hard link `mklink /H` or a file copy if administrator privileges are unavailable), and adds the folder to the user's `PATH`.
-
-Alternatively, perform it manually (in Command Prompt—run as Administrator for `mklink`, or without Administrator privileges by using `mklink /H`):
-
-```bat
-cargo build --release
-mkdir "%LOCALAPPDATA%\ArtexExplorer\bin"
-mklink "%LOCALAPPDATA%\ArtexExplorer\bin\ArtexExplorer.exe" "%CD%\target\release\ArtexExplorerCLI.exe"
-```
-
-After installation, open a new terminal and run `ArtexExplorer`. ## Linux
-Using the automatic script:
-
-```sh
-chmod +x install.sh
-./install.sh
-```
-
-Or manually:
-
-```sh
-cargo build --release
-sudo ln -sf "$(pwd)/target/release/ArtexExplorerCLI" /usr/local/bin/ArtexExplorer
-```
-
-After this, you can run `ArtexExplorer` from any directory.
-
-## Usage
-
-```sh
-ArtexExplorer
-# or by specifying an initial directory:
-ArtexExplorer /path/to/directory
-```
 
 # Alerts
 

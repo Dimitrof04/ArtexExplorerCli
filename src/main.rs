@@ -34,7 +34,7 @@ use app::{App, Mode};
 /// DPS (desenhos por segundo) usado quando `[General] DPS` não existe ou é inválido.
 const DEFAULT_DPS: u32 = 30;
 /// Teto de DPS.
-const MAX_DPS: u32 = 240;
+const MAX_DPS: u32 = 999;
 
 /// Lê `[General] DPS` a cada frame, então dá pra mudar o valor com o programa rodando
 /// (se o seu Config recarrega o arquivo) sem reiniciar o loop.

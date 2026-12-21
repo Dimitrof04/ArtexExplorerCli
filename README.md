@@ -116,6 +116,7 @@ ArtexExplorer /path/to/directory
 | **P** | To shorten the path |
 | **Z** | pack or unpack a file or folder |
 | **L** | Opens the language menu |
+| **:** | Run command |
 | **G** | go to a folder | `(cd)` |
 | **Shift + G** | Open the partition menu |
 

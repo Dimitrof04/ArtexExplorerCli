@@ -37,10 +37,23 @@ struct UiTheme {
     normal_fg: Option<Color>,
     selected_bg: Option<Color>,
     selected_fg: Option<Color>,
+    /// `[General] TerminalTransparancy = 1`: não pinta o fundo; usa o do terminal.
+    transparent: bool,
+}
+
+/// Lê `[General] TerminalTransparancy` (1 = sim, 0 = não; padrão 0).
+/// Também aceita a grafia `TerminalTransparency`. Fica `pub` para o editor nativo
+/// e outros módulos poderem seguir a mesma regra.
+pub fn terminal_transparent(cfg: &Config) -> bool {
+    cfg.get_as::<u8>("General", "TerminalTransparancy")
+        .or_else(|| cfg.get_as::<u8>("General", "TerminalTransparency"))
+        .unwrap_or(0)
+        != 0
 }
 
 impl UiTheme {
     fn from_config(cfg: &Config) -> Self {
+        let transparent = terminal_transparent(cfg);
         Self {
             corner: cfg
                 .getconfig("General", "Corner")
@@ -70,10 +83,17 @@ impl UiTheme {
                 .get_as::<usize>("General", "BarWidth")
                 .filter(|w| (1..=100).contains(w))
                 .unwrap_or(10),
-            normal_bg: parse_color(cfg.getconfig("Normal", "Background")),
+            // Transparente: ignora [Normal] Background (qualquer fundo explícito
+            // fica opaco e esconde o desktop atrás do terminal).
+            normal_bg: if transparent {
+                None
+            } else {
+                parse_color(cfg.getconfig("Normal", "Background"))
+            },
             normal_fg: parse_color(cfg.getconfig("Normal", "TextColor")),
             selected_bg: parse_color(cfg.getconfig("Selected", "Background")),
             selected_fg: parse_color(cfg.getconfig("Selected", "TextColor")),
+            transparent,
         }
     }
 }
@@ -292,6 +312,22 @@ fn apply_colors(out: &mut impl Write, bg: Option<Color>, fg: Option<Color>) -> i
         queue!(out, SetForegroundColor(c))?;
     }
     Ok(())
+}
+
+/// Cores "normais" da tela. No modo transparente o fundo volta para o padrão do
+/// terminal (SGR 49), assim kitty (`background_opacity`), foot (`alpha`), alacritty,
+/// wezterm, ghostty, konsole etc. aplicam a própria transparência. Isso vale também
+/// para `Clear`, que apaga usando o fundo atual da célula.
+fn apply_normal(out: &mut impl Write, theme: &UiTheme) -> io::Result<()> {
+    if theme.transparent {
+        queue!(out, SetBackgroundColor(Color::Reset))?;
+        if let Some(c) = theme.normal_fg {
+            queue!(out, SetForegroundColor(c))?;
+        }
+        Ok(())
+    } else {
+        apply_colors(out, theme.normal_bg, theme.normal_fg)
+    }
 }
 
 fn display_name(e: &Entry) -> String {
@@ -630,7 +666,7 @@ pub fn draw(app: &mut App, out: &mut impl Write) -> io::Result<()> {
 
     let bar_ctx = BarContext::from_app(app, &theme);
 
-    apply_colors(out, theme.normal_bg, theme.normal_fg)?;
+    apply_normal(out, &theme)?;
 
     // ---- borda superior
     let top_bar = render_bar(
@@ -665,7 +701,7 @@ pub fn draw(app: &mut App, out: &mut impl Write) -> io::Result<()> {
                 if has_custom_selected {
                     apply_colors(out, theme.selected_bg, theme.selected_fg)?;
                     queue!(out, Print(line), ResetColor)?;
-                    apply_colors(out, theme.normal_bg, theme.normal_fg)?;
+                    apply_normal(out, &theme)?;
                 } else {
                     queue!(
                         out,

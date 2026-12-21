@@ -135,6 +135,7 @@ ArtexExplorer /path/to/directory
 | **ClosePath** | `int` | 0 | 
 | **BarFill** | `char` | █ |
 | **BarEmpty** | `char` | ░ |
+| **TerminalTransparancy** | `int` | 1 sudo|
 
 ### Top / Bottom Bar / Disk
 
@@ -202,6 +203,7 @@ ArtexExplorer /path/to/directory
 ## `This is the alpha version; expect glitches and bugs`
 ## **ArtexExplorer** does not yet recognize **100%** of the `flags, configs, and keys`
 ## Sorry Mac users :( | I will try to bring support for Mac soon.
+## Perhaps ArtexExplorer does not yet support a transparent background for your terminal (though this is a very rare occurrence).
 
 # License
 

@@ -16,7 +16,7 @@ use crate::{
     menu::{self, Action, Menu},
     open, safe,
     sizes::Sizes,
-    term,
+    term, update,
 };
 
 use crate::shell::Output;
@@ -71,6 +71,10 @@ pub struct App {
     pub sizes: Sizes,
     pub config: Config,
     pub dps: u32,
+    pub pending_install: bool,                              // false
+    pub quit: bool,                                         // false
+    pub restart: bool,                                      // false
+    pub update_rx: Option<std::sync::mpsc::Receiver<bool>>, // Some(update::check_in_background())
     busy: bool,
     last_refresh: Instant,
     cwd_mtime: Option<SystemTime>,
@@ -139,6 +143,10 @@ impl App {
             sizes: Sizes::new(),
             config,
             dps: 0,
+            pending_install: false,                         // false
+            quit: false,                                    // false
+            restart: false,                                 // false
+            update_rx: Some(update::check_in_background()), // Some(update::check_in_background())
             busy: false,
             last_refresh: Instant::now(),
             cwd_mtime: None,
@@ -281,6 +289,11 @@ impl App {
                 changed = true;
             }
         }
+        if let Some(rx) = &self.update_rx
+            && let Ok(true) = rx.try_recv()
+        {
+            self.status = lang::t("menu.UpdAvailable").into();
+        }
         changed
     }
 
@@ -331,6 +344,10 @@ impl App {
 
     pub fn open_langmenu(&mut self) {
         self.mode = Mode::Menu(menu::language_menu());
+    }
+
+    pub fn open_updmenu(&mut self) {
+        self.mode = Mode::Menu(menu::update_menu())
     }
 
     /// Executa a opção escolhida em um menu.
@@ -438,6 +455,20 @@ impl App {
                 } else {
                     self.status = lang::t("status.error.not_a_folder").into();
                 }
+            }
+            Action::UpdInstall => self.pending_install = true,
+            Action::UpdDowload => {
+                if let Err(e) = update::open_releases() {
+                    self.status = e.to_string();
+                }
+            }
+            Action::UpdRestart => {
+                self.restart = true;
+                self.quit = true;
+            }
+            Action::CloseMenu => {
+                self.restart = false;
+                self.quit = true;
             }
         }
     }

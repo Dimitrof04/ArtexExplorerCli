@@ -1,4 +1,6 @@
 #!/usr/bin/env sh
+git pull
+
 set -eu
 
 REPO_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"

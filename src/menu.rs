@@ -1,13 +1,11 @@
 //! Menus de escolha (abrir arquivo, empacotar) e as ações que eles disparam.
 use crossterm::event::{KeyCode, KeyEvent};
+use tar::EntryType::Directory;
 use std::path::{Path, PathBuf};
 use sysinfo::Disks;
 
 use crate::{
-    app::InputAction,
-    archive::{self, Kind},
-    config::Config,
-    lang, open, util,
+    app::InputAction, archive::{self, Kind}, config::Config, lang, open, update, util,
 };
 
 #[derive(Clone)]
@@ -20,6 +18,10 @@ pub enum Action {
     Unpack(PathBuf),
     Go_to_dir(String),
     SetLang(String), // id do idioma: "ptbr", "enus", "fan:arquivo"
+    UpdInstall,
+    CloseMenu,
+    UpdDowload,
+    UpdRestart,
 }
 
 pub struct Item {
@@ -189,6 +191,27 @@ pub fn archive_menu(path: &Path) -> Menu {
         items,
         sel: 0,
     }
+}
+
+pub fn update_menu() -> Menu {
+    let installed = update::install_dir().is_some();
+    let first = if installed { "menu.UpdGitPull" } else { "menu.Install" };
+    let second = if installed { "menu.UpdDowload" } else { "menu.DowloadNewVersion" };
+
+    let items = vec![
+        Item { label: lang::t(first).into(), action: Action::UpdInstall },
+        Item { label: lang::t(second).into(), action: Action::UpdDowload },
+        Item { label: lang::t("menu.CloseMenu").into(), action: Action::CloseMenu },
+    ];
+    Menu { title: lang::t("menu.UpdTitle").into(), items, sel: 0 }
+}
+
+pub fn finish_update_menu() -> Menu {
+    let items = vec![
+        Item { label: lang::t("menu.RestartProgam").into(), action: Action::UpdRestart },
+        Item { label: lang::t("menu.ContinueUse").into(), action: Action::CloseMenu },
+    ];
+    Menu { title: lang::t("menu.UpdTitle").into(), items, sel: 0 }
 }
 
 /// Menu do L (escolher idioma). Oficiais primeiro, depois as traduções de fãs (com "(Fan-made)").

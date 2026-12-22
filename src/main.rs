@@ -16,20 +16,21 @@ mod lang;
 mod menu;
 mod open;
 mod safe;
+mod shell;
 mod sizes;
 mod term;
 mod ui;
-mod shell;
+mod update;
 mod util;
 
+use app::{App, Mode};
+use crossterm::event::{self, Event};
 use std::{
     env, fs,
     io::{self, Write},
     path::PathBuf,
     time::{Duration, Instant},
 };
-use crossterm::event::{self, Event};
-use app::{App, Mode};
 
 /// DPS (desenhos por segundo) usado quando `[General] DPS` não existe ou é inválido.
 const DEFAULT_DPS: u32 = 30;
@@ -60,6 +61,7 @@ fn main() -> io::Result<()> {
             std::process::exit(1);
         }
     };
+    let exe = std::env::current_exe()?;
     let mut app = App::new(start);
     let _guard = term::TermGuard::new()?;
     let mut out = io::stdout();
@@ -77,16 +79,22 @@ fn main() -> io::Result<()> {
             loop {
                 match event::read()? {
                     Event::Key(k) => {
-                        if app.on_key(k) {
+                        if app.on_key(k) || app.quit {
                             break 'main;
                         }
-                        forced = true; // reage ao teclado sem esperar o próximo frame
+                        forced = true;
+                        if app.pending_install {
+                            break; // para de ler teclas e vai instalar
+                        }
                     }
                     Event::Resize(..) => forced = true,
                     _ => {}
                 }
                 if !event::poll(Duration::ZERO)? {
                     break;
+                }
+                if app.restart {
+                    update::restart(&exe)?;
                 }
             }
         }
@@ -120,7 +128,11 @@ fn main() -> io::Result<()> {
         // ---- agenda o próximo frame (sem acumular atraso)
         let frame = frame_duration(&app);
         let now = Instant::now();
-        next_frame = if forced { now + frame } else { next_frame + frame };
+        next_frame = if forced {
+            now + frame
+        } else {
+            next_frame + frame
+        };
         if next_frame <= now {
             next_frame = now + frame;
         }
@@ -132,8 +144,8 @@ fn main() -> io::Result<()> {
 
 // Linguas em Breve
 // ----------------
-// Chinês Simplificado (zh-CN), 
-// Japonês (ja-JP) 
+// Chinês Simplificado (zh-CN),
+// Japonês (ja-JP)
 // Coreano (ko-KR)
-// Russo (ru-RU) 
+// Russo (ru-RU)
 // Polonês (pl-PL)

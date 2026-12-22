@@ -65,7 +65,15 @@
         "pack_zip": "Empacotar como .zip",
         "pack_targz": "Empacotar como .tar.gz",
         "language_title": "Idioma - pasta de traduções de fãs: {}",
-        "Identifier": "Fornecedor Desconhecido"
+        "Identifier": "Fornecedor Desconhecido",
+        "UpdTitle": "Menu de Atualizacao",
+        "UpdGitPull": "Atualizar ArtexExplorer (gitpull)",
+        "UpdDowload": "Ir pra Pagina (Releases) do ArtexExplorer",
+        "Install": "Instalar ArtexExplorer (git necessario)",
+        "DowloadNewVersion": "Ir pra Pagina (Releases) do ArtexExplorer",
+        "RestartProgam": "Reabrir Progama",
+        "ContinueUse": "Continuar Usando",     
+        "CloseMenu": "Fechar"
     },
 
     // ---------------------------------------------------- perguntas / campos de digitar

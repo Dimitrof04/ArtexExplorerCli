@@ -230,6 +230,7 @@ impl App {
             KeyCode::Char('G') => self.open_disklist(),
             KeyCode::Char('l' | 'L') => self.open_langmenu(),
             KeyCode::Char('v' | 'V') => self.paste(),
+            KeyCode::Char('u' | 'U') => self.open_updmenu(),
             _ => {}
         }
     }

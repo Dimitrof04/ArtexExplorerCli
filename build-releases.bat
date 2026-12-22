@@ -4,95 +4,75 @@ setlocal enabledelayedexpansion
 set "REPO_DIR=%~dp0"
 if "%REPO_DIR:~-1%"=="\" set "REPO_DIR=%REPO_DIR:~0,-1%"
 set "RELEASES_DIR=%REPO_DIR%\releases"
+set "LOG_DIR=%RELEASES_DIR%\logs"
 set "BIN_NAME=ArtexExplorerCLI"
-
-rem Lista unificada: Windows (MSVC / GNU) e Linux (GNU / musl)
 set "TARGETS=x86_64-pc-windows-msvc i686-pc-windows-msvc aarch64-pc-windows-msvc x86_64-pc-windows-gnu x86_64-unknown-linux-gnu x86_64-unknown-linux-musl aarch64-unknown-linux-gnu aarch64-unknown-linux-musl i686-unknown-linux-gnu"
-
-set "CARGO_BIN=%USERPROFILE%\.cargo\bin"
-if exist "%CARGO_BIN%" set "PATH=%CARGO_BIN%;%PATH%"
+set "PATH=%USERPROFILE%\.cargo\bin;%PATH%"
 
 where cargo >nul 2>&1
-if errorlevel 1 (
-    echo Cargo nao encontrado. Rode install.bat primeiro.
-    exit /b 1
-)
+if errorlevel 1 echo ERRO: cargo nao encontrado.& exit /b 1
 where rustup >nul 2>&1
-if errorlevel 1 (
-    echo rustup nao encontrado. Rode install.bat primeiro.
-    exit /b 1
-)
+if errorlevel 1 echo ERRO: rustup nao encontrado.& exit /b 1
 
-set "HAS_ZIGBUILD=0"
 cargo zigbuild --version >nul 2>&1
-if not errorlevel 1 set "HAS_ZIGBUILD=1"
+if errorlevel 1 cargo install --locked cargo-zigbuild
+cargo zigbuild --version >nul 2>&1
+if errorlevel 1 echo ERRO: falha ao instalar cargo-zigbuild.& exit /b 1
 
-set "HAS_CROSS=0"
-where cross >nul 2>&1
-if not errorlevel 1 set "HAS_CROSS=1"
+rem Zig: usa o do sistema; se nao existir, instala localmente em .tools
+where zig >nul 2>&1
+if not errorlevel 1 goto zig_ok
+set "VENV=%REPO_DIR%\.tools\zig"
+set "CARGO_ZIGBUILD_ZIG_PATH=%REPO_DIR%\.tools\zig\Lib\site-packages\ziglang\zig.exe"
+if exist "%CARGO_ZIGBUILD_ZIG_PATH%" goto zig_ok
+python -m venv "%VENV%"
+"%VENV%\Scripts\python.exe" -m pip install ziglang
+if not exist "%CARGO_ZIGBUILD_ZIG_PATH%" echo ERRO: instale o Zig ou o Python.& exit /b 1
+:zig_ok
 
-if not exist "%RELEASES_DIR%" mkdir "%RELEASES_DIR%"
-
+if not exist "%LOG_DIR%" mkdir "%LOG_DIR%"
 set "FAILED="
+set /a OK=0, TOTAL=0
 pushd "%REPO_DIR%"
 for %%T in (%TARGETS%) do (
-    call :build %%T
-    if errorlevel 1 set "FAILED=!FAILED! %%T"
+    set /a TOTAL+=1
+    echo.
+    echo ===== %%T =====
+    call :build %%T > "%LOG_DIR%\%%T.log" 2>&1
+    if errorlevel 1 (
+        set "FAILED=!FAILED! %%T"
+        type "%LOG_DIR%\%%T.log"
+    ) else (
+        set /a OK+=1
+        echo OK
+    )
 )
 popd
 
 echo.
+echo Sucesso: %OK%/%TOTAL%
 if defined FAILED (
     echo Falhou para:%FAILED%
-    echo Os demais arquivos estao em: %RELEASES_DIR%
+    echo Logs em: %LOG_DIR%
+    echo Para alvos msvc, instale no Visual Studio Build Tools:
+    echo   "MSVC x64/x86", "MSVC ARM64", "Windows SDK" e "C++ Clang tools"
     exit /b 1
 )
-echo Arquivos gerados em: %RELEASES_DIR%
 dir /b "%RELEASES_DIR%"
-endlocal
 exit /b 0
 
 :build
 set "T=%~1"
 set "EXT="
-set "IS_WIN=0"
-set "IS_LINUX=0"
-set "IS_GNU=0"
-
-echo %T% | findstr /i "windows" >nul && set "IS_WIN=1" && set "EXT=.exe"
-echo %T% | findstr /i "linux" >nul && set "IS_LINUX=1"
-echo %T% | findstr /i "gnu" >nul && set "IS_GNU=1"
-
-echo.
-echo [%T%] Adicionando alvo...
+echo %T%| findstr "windows" >nul && set "EXT=.exe"
 rustup target add %T%
 if errorlevel 1 exit /b 1
-
-echo [%T%] Compilando em modo release...
-if "%IS_LINUX%"=="1" (
-    if "%HAS_ZIGBUILD%"=="1" (
-        cargo zigbuild --release --target %T%
-    ) else if "%HAS_CROSS%"=="1" (
-        cross build --release --target %T%
-    ) else (
-        cargo build --release --target %T%
-    )
-) else if "%IS_GNU%"=="1" (
-    if "%HAS_ZIGBUILD%"=="1" (
-        cargo zigbuild --release --target %T%
-    ) else (
-        cargo build --release --target %T%
-    )
+echo %T%| findstr "msvc" >nul
+if errorlevel 1 (
+    cargo zigbuild --release --target %T%
 ) else (
     cargo build --release --target %T%
 )
 if errorlevel 1 exit /b 1
-
-set "OUT=%REPO_DIR%\target\%T%\release\%BIN_NAME%%EXT%"
-if not exist "%OUT%" (
-    echo [%T%] Binario nao encontrado em: %OUT%
-    exit /b 1
-)
-
-copy /Y "%OUT%" "%RELEASES_DIR%\ArtexExplorer-%T%%EXT%" >nul
-exit /b 0
+copy /Y "%REPO_DIR%\target\%T%\release\%BIN_NAME%%EXT%" "%RELEASES_DIR%\ArtexExplorer-%T%%EXT%" >nul
+exit /b %errorlevel%

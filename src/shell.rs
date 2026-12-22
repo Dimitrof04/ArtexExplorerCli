@@ -214,13 +214,13 @@ impl Output {
     }
 
     /// Texto da linha de status enquanto a janela está aberta.
-    pub fn status_line(&self) -> String {
-        if self.is_running() {
-            format!("> {}_", self.input)
-        } else {
-            lang::t("ui.output.hint_done").into()
-        }
-    }
+    // pub fn status_line(&self) -> String {
+    //     if self.is_running() {
+    //         format!("> {}_", self.input)
+    //     } else {
+    //         lang::t("ui.output.hint_done").into()
+    //     }
+    // }
 
     // ------------------------------------------------ interpretação do texto
 

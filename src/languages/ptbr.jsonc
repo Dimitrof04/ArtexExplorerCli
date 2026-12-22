@@ -12,10 +12,11 @@
 
     "meta": {
         "name": "Português (Brasil)",
-        "code": "ptbr"
+        "code": "ptbr",
+        "Identifier": "@Dimitrof04" // por favor trocar here
     },
 
-    // ---------------------------------------------------- barra de ajuda
+    // ----------------,------------------------------------ barra de ajuda
     // (aparece quando General.ShowKeys = 1; uma linha por item da lista)
     "help": [
         "W/Up Para Cima S/Down Para Baixo O/Enter Abrir R Nomear N Novo Arquivo P Caminho Curto G ir pra pasta L Idioma",
@@ -63,7 +64,8 @@
         "archive_title": "Empacotar / descompactar \"{}\"",
         "pack_zip": "Empacotar como .zip",
         "pack_targz": "Empacotar como .tar.gz",
-        "language_title": "Idioma - pasta de traduções de fãs: {}"
+        "language_title": "Idioma - pasta de traduções de fãs: {}",
+        "Identifier": "Fornecedor Desconhecido"
     },
 
     // ---------------------------------------------------- perguntas / campos de digitar

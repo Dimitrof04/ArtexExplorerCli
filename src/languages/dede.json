@@ -1,0 +1,108 @@
+{
+    "meta": {
+        "name": "Deutsch (Deutschland)",
+        "code": "dede",
+        "Identifier": "AI-Powered Self-Translation"
+    },
+    "help": [
+        "W/Hoch Hoch S/Runter Runter O/Enter Öffnen R Umbenennen N Neu P Kurzpfad G Zu Ordner L Sprache",
+        "C Kopieren X Ausschneiden V Einfügen D Löschen Z Zip/Entpacken H Ein/Ausblenden Shift+G Partitionen, U Neu laden, Ctrl+C Ende",
+        "Shift+C Zur Kopierliste Shift+X Zur Ausschneideliste Shift+D Zur Löschliste, : Befehl"
+    ],
+    "ui": {
+        "type": {
+            "parent": "Übergeordnet",
+            "folder": "Ordner",
+            "file": "Datei"
+        },
+        "hidden": {
+            "yes": "Versteckt",
+            "no": "Sichtbar"
+        },
+        "items": "{}Elemente",
+        "confirm": "{} (y/n)",
+        "lists": "[Kopieren:{} Ausschneiden:{} Löschen:{}] {}",
+        "menu_hint": "W/S oder Pfeile bewegen | Enter/O wählen | 1-9 Kürzel | Esc abbrechen",
+        "output": {
+            "running": "läuft · Esc bricht ab",
+            "ok": "ok",
+            "exit": "mit Code {} beendet",
+            "cancelled": "abgebrochen",
+            "hint_done": "Esc/q/Enter schließt | Pfeile/PgUp/PgDn scrollen"
+        }
+    },
+    "menu": {
+        "run": "Ausführen",
+        "unpack": "Hier entpacken (erstellt einen Ordner)",
+        "open_system": "Mit Standardprogramm öffnen",
+        "open_nano": "In nano öffnen",
+        "native_ro": "Integrierter Editor — Nur lesen",
+        "native_rw": "Integrierter Editor — Lesen+Schreiben (ansehen und bearbeiten)",
+        "open_title": "„{}“ öffnen",
+        "disk_title": "Partition öffnen: ",
+        "archive_title": "„{}“ packen / entpacken",
+        "pack_zip": "Als .zip packen",
+        "pack_targz": "Als .tar.gz packen",
+        "language_title": "Sprache - Ordner für Fan-Übersetzungen: {}",
+        "Identifier": "Unbekannter Anbieter"
+    },
+    "prompt": {
+        "new": "Neu (mit / am Ende für einen Ordner): ",
+        "rename": "Umbenennen in: ",
+        "goto": "Gehe zu: ",
+        "confirm_delete_many": "{} markierte Elemente löschen?",
+        "confirm_delete_one": "„{}“ löschen?",
+        "run": "Befehl ausführen: "
+    },
+    "status": {
+        "ok": {
+            "renamed": "Umbenannt",
+            "created": "Erstellt",
+            "created_hidden": "Erstellt (versteckt: H zum Anzeigen)",
+            "deleted": "{} Element(e) gelöscht",
+            "pasted": "Eingefügt: {} kopiert, {} verschoben",
+            "opening_default": "Wird mit Standardprogramm geöffnet…",
+            "nano_closed": "nano geschlossen",
+            "program_started": "Programm gestartet",
+            "packed": "Erstellt: {} ({})",
+            "unpacked": "Entpackt nach: {}",
+            "language_changed": "Sprache: {} (dauerhaft: Language = {} in Config.ini)",
+            "command_done": "Befehl ausgeführt"
+        },
+        "info": {
+            "busy": "Eine Aufgabe läuft bereits",
+            "working": "{}…",
+            "packing": "Packe in {}",
+            "unpacking": "Entpacke",
+            "nothing_to_paste": "Nichts einzufügen (Kopier- und Ausschneideliste leer)",
+            "cancelled": "Abgebrochen",
+            "hidden_shown": "Versteckte Dateien werden angezeigt",
+            "hidden_hidden": "Versteckte Dateien werden ausgeblendet",
+            "delete_marked": "Zum Löschen markiert ({})",
+            "delete_unmarked": "Markierung entfernt ({})",
+            "copylist_one": "Kopierliste = 1 Element",
+            "movelist_one": "Ausschneideliste = 1 Element",
+            "copylist_added": "Zur Kopierliste hinzugefügt",
+            "copylist_removed": "Aus Kopierliste entfernt",
+            "movelist_added": "Zur Ausschneideliste hinzugefügt",
+            "movelist_removed": "Aus Ausschneideliste entfernt",
+            "press_enter": "[Enter drücken, um zurückzukehren]"
+        },
+        "error": {
+            "generic": "Fehler: {}",
+            "not_a_folder": "Kein Ordner",
+            "read_dir": "Fehler beim Lesen des Ordners: {}",
+            "no_access": "Kein Zugriff: {}",
+            "config_fallback": "Standardkonfiguration (Laden fehlgeschlagen): {}",
+            "open_failed": "Öffnen nicht möglich: {}",
+            "nano": "nano-Fehler: {}",
+            "terminal": "Terminalfehler: {}",
+            "editor": "Editor: {}",
+            "run": "Fehler beim Ausführen: {}",
+            "deleted_with_errors": "{} gelöscht, {} Fehler: {}",
+            "pasted_with_errors": "{} kopiert, {} verschoben; Fehler: {}",
+            "language": "Sprache konnte nicht geändert werden: {}",
+            "command_exit": "Befehl mit Code {} beendet"
+        }
+    }
+}

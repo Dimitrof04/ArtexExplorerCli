@@ -11,8 +11,9 @@
 //! Formato do arquivo: JSON com comentários (`//`, `/* */`) e vírgula sobrando aceitos.
 //! O JSON é "achatado": {"status": {"ok": {"renamed": "x"}}} vira `status.ok.renamed`;
 //! listas viram `help.0`, `help.1`... (`lines("help")` devolve todas).
-//! Chave que falta no idioma escolhido cai para o ptbr embutido; se nem lá existir,
-//! aparece a própria chave na tela.
+//! Chave que falta no idioma escolhido cai para o enus embutido; se nem lá existir,
+//! aparece a própria chave na tela. O menu mostra quanto de cada idioma está traduzido
+//! (chaves do enus presentes no arquivo, sem contar `meta.*`).
 //!
 //! Uso:
 //! ```ignore
@@ -31,7 +32,7 @@ use std::{
     sync::{OnceLock, RwLock},
 };
 
-/// Idioma padrão e também o de reserva para chaves que faltarem.
+/// Idioma padrão.
 pub const DEFAULT_LANG: &str = "ptbr";
 /// Etiqueta obrigatória em traduções de fãs.
 pub const FAN_TAG: &str = "(Fan-made)";
@@ -180,11 +181,14 @@ pub fn available() -> Vec<LangInfo> {
     let mut list: Vec<LangInfo> = ids
         .into_iter()
         .map(|id| {
-            let label = read_official(&id)
-                .ok()
-                .and_then(|s| meta_name(&s))
-                .unwrap_or_else(|| id.clone());
-            LangInfo { id, label, fan: false }
+            let (name, author) = read_official(&id).map(|s| meta_info(&s)).unwrap_or_default();
+            let mut label = name.unwrap_or_else(|| id.clone());
+            // oficial sem autor: mostra só o nome do idioma
+            if let Some(a) = author {
+                label = format!("{} - {}", label, a);
+            }
+            let pct = read_official(&id).map(|s| translated_percent(&s)).unwrap_or(0);
+            LangInfo { id, label: format!("{} [{}%]", label, pct), fan: false }
         })
         .collect();
     list.sort_by_key(|l| l.label.to_lowercase());
@@ -193,13 +197,19 @@ pub fn available() -> Vec<LangInfo> {
     let mut fans: Vec<LangInfo> = Vec::new();
     if let Some(dir) = fan_dir() {
         for stem in json_stems(&dir) {
-            let name = read_fan(&stem)
-                .ok()
-                .and_then(|s| meta_name(&s))
-                .unwrap_or_else(|| clean(&stem));
+            let (name, author) = read_fan(&stem).map(|s| meta_info(&s)).unwrap_or_default();
+            let name = name.unwrap_or_else(|| clean(&stem));
+            // fã sem autor: "Fornecedor Desconhecido", no idioma ativo
+            let author = author.unwrap_or_else(|| t("menu.Identifier").to_string());
             fans.push(LangInfo {
                 id: format!("{}{}", FAN_PREFIX, stem),
-                label: format!("{} {}", name, FAN_TAG),
+                label: format!(
+                    "{} {} - {} [{}%]",
+                    name,
+                    FAN_TAG,
+                    author,
+                    read_fan(&stem).map(|s| translated_percent(&s)).unwrap_or(0)
+                ),
                 fan: true,
             });
         }
@@ -226,7 +236,7 @@ fn cur() -> &'static Lang {
 }
 
 fn fallback() -> &'static HashMap<String, String> {
-    FALLBACK.get_or_init(|| parse_flat(EMBED_PTBR).unwrap_or_default())
+    FALLBACK.get_or_init(|| parse_flat(EMBED_ENUS).unwrap_or_default())
 }
 
 fn build(name: &str) -> Result<Lang, String> {
@@ -250,11 +260,25 @@ fn build(name: &str) -> Result<Lang, String> {
     Ok(Lang { id, label, map })
 }
 
-/// Nome para mostrar vindo de `meta.name` (limpo e curto).
-fn meta_name(src: &str) -> Option<String> {
-    let m = parse_flat(src).ok()?;
-    let n = clean(m.get("meta.name")?);
-    if n.is_empty() { None } else { Some(n) }
+/// `(meta.name, meta.Identifier)`, limpos e curtos. Vazio ou ausente vira `None`.
+fn meta_info(src: &str) -> (Option<String>, Option<String>) {
+    let m = parse_flat(src).unwrap_or_default();
+    let get = |k: &str| m.get(k).map(|s| clean(s)).filter(|s| !s.is_empty());
+    (get("meta.name"), get("meta.Identifier"))
+}
+
+/// Porcentagem (0 a 100) das chaves do enus que o arquivo traduz. Arredonda para baixo,
+/// então 100 só aparece quando não falta nada. Arquivo inválido = 0.
+fn translated_percent(src: &str) -> usize {
+    let map = parse_flat(src).unwrap_or_default();
+    let (mut total, mut done) = (0, 0);
+    for k in fallback().keys().filter(|k| !k.starts_with("meta.")) {
+        total += 1;
+        if map.get(k).is_some_and(|v| !v.is_empty()) {
+            done += 1;
+        }
+    }
+    if total == 0 { 0 } else { done * 100 / total }
 }
 
 /// Tira caracteres de controle (um arquivo de fã não pode mandar códigos de terminal)
@@ -633,6 +657,13 @@ mod tests {
         assert_eq!(m["a.b"], "xé"); // \n é removido (caractere de controle)
         assert_eq!(m["a.c.1"], "2");
         assert_eq!(m["n"], "5");
+    }
+
+    #[test]
+    fn percent() {
+        assert_eq!(translated_percent(EMBED_ENUS), 100);
+        assert_eq!(translated_percent("{}"), 0);
+        assert!(translated_percent(r#"{"menu": {"run": "x"}}"#) < 100);
     }
 
     #[test]

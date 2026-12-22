@@ -1,0 +1,108 @@
+{
+    "meta": {
+        "name": "Français (France)",
+        "code": "frfr",
+        "Identifier": "AI-Powered Self-Translation"
+    },
+    "help": [
+        "W/Haut Monter S/Bas Descendre O/Entrée Ouvrir R Renommer N Nouveau P Chemin court G Aller au dossier L Langue",
+        "C Copier X Couper V Coller D Supprimer Z Zip/dézip H Afficher/Masquer Shift+G Partitions, U Actualiser, Ctrl+C Quitter",
+        "Shift+C Ajouter à copier Shift+X Ajouter à couper Shift+D Ajouter à supprimer, : Commande"
+    ],
+    "ui": {
+        "type": {
+            "parent": "Parent",
+            "folder": "Dossier",
+            "file": "Fichier"
+        },
+        "hidden": {
+            "yes": "Masqué",
+            "no": "Visible"
+        },
+        "items": "{}éléments",
+        "confirm": "{} (y/n)",
+        "lists": "[Copier:{} Couper:{} Supprimer:{}] {}",
+        "menu_hint": "W/S ou flèches déplacer | Entrée/O choisir | 1-9 raccourci | Échap annuler",
+        "output": {
+            "running": "en cours · Échap annule",
+            "ok": "ok",
+            "exit": "terminé avec le code {}",
+            "cancelled": "annulé",
+            "hint_done": "Échap/q/Entrée ferme | flèches/PgUp/PgDn défiler"
+        }
+    },
+    "menu": {
+        "run": "Exécuter",
+        "unpack": "Extraire ici (crée un dossier)",
+        "open_system": "Ouvrir avec le programme par défaut",
+        "open_nano": "Ouvrir dans nano",
+        "native_ro": "Éditeur intégré — Lecture seule",
+        "native_rw": "Éditeur intégré — Lecture+Écriture (voir et modifier)",
+        "open_title": "Ouvrir « {} »",
+        "disk_title": "Ouvrir la partition : ",
+        "archive_title": "Compresser / extraire « {} »",
+        "pack_zip": "Compresser en .zip",
+        "pack_targz": "Compresser en .tar.gz",
+        "language_title": "Langue - dossier des traductions de fans : {}",
+        "Identifier": "Fournisseur inconnu"
+    },
+    "prompt": {
+        "new": "Nouveau (terminer par / pour un dossier) : ",
+        "rename": "Renommer en : ",
+        "goto": "Aller à : ",
+        "confirm_delete_many": "Supprimer {} éléments marqués ?",
+        "confirm_delete_one": "Supprimer « {} » ?",
+        "run": "Exécuter la commande : "
+    },
+    "status": {
+        "ok": {
+            "renamed": "Renommé",
+            "created": "Créé",
+            "created_hidden": "Créé (masqué : H pour afficher)",
+            "deleted": "{} élément(s) supprimé(s)",
+            "pasted": "Collé : {} copié(s), {} déplacé(s)",
+            "opening_default": "Ouverture avec le programme par défaut…",
+            "nano_closed": "nano fermé",
+            "program_started": "Programme lancé",
+            "packed": "Créé : {} ({})",
+            "unpacked": "Extrait dans : {}",
+            "language_changed": "Langue : {} (pour la garder : Language = {} dans Config.ini)",
+            "command_done": "Commande exécutée"
+        },
+        "info": {
+            "busy": "Une tâche est déjà en cours",
+            "working": "{}…",
+            "packing": "Compression dans {}",
+            "unpacking": "Extraction",
+            "nothing_to_paste": "Rien à coller (listes copier et couper vides)",
+            "cancelled": "Annulé",
+            "hidden_shown": "Fichiers masqués affichés",
+            "hidden_hidden": "Fichiers masqués cachés",
+            "delete_marked": "Marqué pour suppression ({})",
+            "delete_unmarked": "Marque retirée ({})",
+            "copylist_one": "Liste à copier = 1 élément",
+            "movelist_one": "Liste à couper = 1 élément",
+            "copylist_added": "Ajouté à la liste à copier",
+            "copylist_removed": "Retiré de la liste à copier",
+            "movelist_added": "Ajouté à la liste à couper",
+            "movelist_removed": "Retiré de la liste à couper",
+            "press_enter": "[Appuyez sur Entrée pour revenir]"
+        },
+        "error": {
+            "generic": "Erreur : {}",
+            "not_a_folder": "Ce n'est pas un dossier",
+            "read_dir": "Erreur de lecture du dossier : {}",
+            "no_access": "Accès refusé : {}",
+            "config_fallback": "Config par défaut (échec du chargement) : {}",
+            "open_failed": "Impossible d'ouvrir : {}",
+            "nano": "Erreur nano : {}",
+            "terminal": "Erreur du terminal : {}",
+            "editor": "Éditeur : {}",
+            "run": "Erreur d'exécution : {}",
+            "deleted_with_errors": "{} supprimé(s), {} erreur(s) : {}",
+            "pasted_with_errors": "{} copié(s), {} déplacé(s) ; erreur : {}",
+            "language": "Impossible de changer la langue : {}",
+            "command_exit": "La commande s'est terminée avec le code {}"
+        }
+    }
+}

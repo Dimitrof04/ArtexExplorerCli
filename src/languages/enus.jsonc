@@ -8,7 +8,8 @@
 
     "meta": {
         "name": "English (United States)",
-        "code": "enus"
+        "code": "enus",
+        "Identifier": "@Dimitrof04"
     },
 
     // ---------------------------------------------------- help bar
@@ -56,7 +57,8 @@
         "archive_title": "Pack / extract \"{}\"",
         "pack_zip": "Pack as .zip",
         "pack_targz": "Pack as .tar.gz",
-        "language_title": "Language - fan translations folder: {}"
+        "language_title": "Language - fan translations folder: {}",
+        "Identifier": "Unknown Provider"
     },
 
     // ---------------------------------------------------- prompts / input fields

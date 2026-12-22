@@ -1,0 +1,108 @@
+{
+    "meta": {
+        "name": "Español (España)",
+        "code": "eses",
+        "Identifier": "AI-Powered Self-Translation"
+    },
+    "help": [
+        "W/Arriba Subir S/Abajo Bajar O/Enter Abrir R Renombrar N Nuevo P Ruta corta G Ir a carpeta L Idioma",
+        "C Copiar X Cortar V Pegar D Borrar Z Zip/descomprimir H Mostrar/Ocultar Shift+G Particiones, U Actualizar, Ctrl+C Cerrar",
+        "Shift+C Añadir a copiar Shift+X Añadir a cortar Shift+D Añadir a borrar, : Comando"
+    ],
+    "ui": {
+        "type": {
+            "parent": "Superior",
+            "folder": "Carpeta",
+            "file": "Archivo"
+        },
+        "hidden": {
+            "yes": "Oculto",
+            "no": "Visible"
+        },
+        "items": "{}elementos",
+        "confirm": "{} (y/n)",
+        "lists": "[Copiar:{} Cortar:{} Borrar:{}] {}",
+        "menu_hint": "W/S o flechas mover | Enter/O elegir | 1-9 atajo | Esc cancelar",
+        "output": {
+            "running": "ejecutando · Esc cancela",
+            "ok": "ok",
+            "exit": "terminó con código {}",
+            "cancelled": "cancelado",
+            "hint_done": "Esc/q/Enter cierra | flechas/PgUp/PgDn desplaza"
+        }
+    },
+    "menu": {
+        "run": "Ejecutar",
+        "unpack": "Extraer aquí (crea una carpeta)",
+        "open_system": "Abrir con el programa predeterminado",
+        "open_nano": "Abrir en nano",
+        "native_ro": "Editor integrado — Solo lectura",
+        "native_rw": "Editor integrado — Lectura+Escritura (ver y editar)",
+        "open_title": "Abrir \"{}\"",
+        "disk_title": "Abrir partición: ",
+        "archive_title": "Comprimir / extraer \"{}\"",
+        "pack_zip": "Comprimir en .zip",
+        "pack_targz": "Comprimir en .tar.gz",
+        "language_title": "Idioma - carpeta de traducciones de fans: {}",
+        "Identifier": "Proveedor desconocido"
+    },
+    "prompt": {
+        "new": "Nuevo (termina con / para crear carpeta): ",
+        "rename": "Renombrar a: ",
+        "goto": "Ir a: ",
+        "confirm_delete_many": "¿Borrar {} elementos marcados?",
+        "confirm_delete_one": "¿Borrar \"{}\"?",
+        "run": "Ejecutar comando: "
+    },
+    "status": {
+        "ok": {
+            "renamed": "Renombrado",
+            "created": "Creado",
+            "created_hidden": "Creado (oculto: pulsa H para verlo)",
+            "deleted": "{} elemento(s) borrado(s)",
+            "pasted": "Pegado: {} copiados, {} movidos",
+            "opening_default": "Abriendo con el programa predeterminado…",
+            "nano_closed": "nano cerrado",
+            "program_started": "Programa iniciado",
+            "packed": "Creado: {} ({})",
+            "unpacked": "Extraído en: {}",
+            "language_changed": "Idioma: {} (para dejarlo fijo: Language = {} en Config.ini)",
+            "command_done": "Comando ejecutado"
+        },
+        "info": {
+            "busy": "Ya hay una tarea en curso",
+            "working": "{}…",
+            "packing": "Comprimiendo en {}",
+            "unpacking": "Extrayendo",
+            "nothing_to_paste": "Nada que pegar (listas de copiar y cortar vacías)",
+            "cancelled": "Cancelado",
+            "hidden_shown": "Mostrando archivos ocultos",
+            "hidden_hidden": "Ocultando archivos ocultos",
+            "delete_marked": "Marcado para borrar ({})",
+            "delete_unmarked": "Desmarcado ({})",
+            "copylist_one": "Lista de copiar = 1 elemento",
+            "movelist_one": "Lista de cortar = 1 elemento",
+            "copylist_added": "Añadido a la lista de copiar",
+            "copylist_removed": "Quitado de la lista de copiar",
+            "movelist_added": "Añadido a la lista de cortar",
+            "movelist_removed": "Quitado de la lista de cortar",
+            "press_enter": "[Pulsa Enter para volver]"
+        },
+        "error": {
+            "generic": "Error: {}",
+            "not_a_folder": "No es una carpeta",
+            "read_dir": "Error al leer la carpeta: {}",
+            "no_access": "Sin acceso: {}",
+            "config_fallback": "Configuración predeterminada (fallo al cargar): {}",
+            "open_failed": "No se pudo abrir: {}",
+            "nano": "Error de nano: {}",
+            "terminal": "Error de terminal: {}",
+            "editor": "Editor: {}",
+            "run": "Error al ejecutar: {}",
+            "deleted_with_errors": "{} borrados, {} error(es): {}",
+            "pasted_with_errors": "{} copiados, {} movidos; error: {}",
+            "language": "No se pudo cambiar el idioma: {}",
+            "command_exit": "El comando terminó con código {}"
+        }
+    }
+}

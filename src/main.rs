@@ -127,3 +127,13 @@ fn main() -> io::Result<()> {
     }
     Ok(())
 }
+
+// Notes
+
+// Linguas em Breve
+// ----------------
+// Chinês Simplificado (zh-CN), 
+// Japonês (ja-JP) 
+// Coreano (ko-KR)
+// Russo (ru-RU) 
+// Polonês (pl-PL)

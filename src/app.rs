@@ -73,7 +73,8 @@ pub struct App {
     pub dps: u32,
     pub pending_install: bool,                              // false
     pub quit: bool,                                         // false
-    pub restart: bool,                                      // false
+    pub restart: bool,        
+    pub updating: bool,                              // false
     pub update_rx: Option<std::sync::mpsc::Receiver<bool>>, // Some(update::check_in_background())
     busy: bool,
     last_refresh: Instant,
@@ -145,7 +146,8 @@ impl App {
             dps: 0,
             pending_install: false,                         // false
             quit: false,                                    // false
-            restart: false,                                 // false
+            restart: false,     
+            updating: false,                            // false
             update_rx: Some(update::check_in_background()), // Some(update::check_in_background())
             busy: false,
             last_refresh: Instant::now(),
@@ -456,7 +458,19 @@ impl App {
                     self.status = lang::t("status.error.not_a_folder").into();
                 }
             }
-            Action::UpdInstall => self.pending_install = true,
+            Action::UpdInstall => {
+                let Some((cmd, dir)) = update::install_command() else {
+                    return;
+                };
+                match Output::start(&cmd, &dir) {
+                    Ok(o) => {
+                        self.mode = Mode::Output(Box::new(o));
+                        self.updating = true; // campo novo no App (começa false)
+                    }
+                    Err(e) => self.status = lang::tf("status.error.run", &[&e]),
+                }
+                menu::finish_update_menu();
+            }
             Action::UpdDowload => {
                 if let Err(e) = update::open_releases() {
                     self.status = e.to_string();

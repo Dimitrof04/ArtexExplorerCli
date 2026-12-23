@@ -71,34 +71,17 @@ fn run(cmd: &mut Command) -> io::Result<()> {
 }
 
 /// git pull (ou clone, se não existir) + script de instalação
-pub fn install() -> io::Result<()> {
-    let dir = match install_dir() {
-        Some(dir) => {
-            run(Command::new("git").args(["pull", "--ff-only"]).current_dir(&dir))?;
-            dir
-        }
-        None => {
-            let dir = home()
-                .ok_or_else(|| io::Error::other("HOME não encontrado"))?
-                .join("ArtexExplorerCli");
-            run(Command::new("git").args(["clone", REPO_URL]).arg(&dir))?;
-            dir
-        }
-    };
-    run_script(&dir)
-}
+/// Comando do update e a pasta onde ele deve rodar
+pub fn install_command() -> Option<(String, PathBuf)> {
+    let script = if cfg!(windows) { ".\\install.bat" } else { "bash install.sh" };
 
-fn run_script(dir: &Path) -> io::Result<()> {
-    let mut cmd = if cfg!(windows) {
-        let mut c = Command::new("cmd");
-        c.args(["/C", ".\\install.bat"]);
-        c
-    } else {
-        let mut c = Command::new("bash");
-        c.arg("install.sh");
-        c
-    };
-    run(cmd.current_dir(dir))
+    Some(match install_dir() {
+        Some(dir) => (format!("git pull --ff-only && {script}"), dir),
+        None => (
+            format!("git clone {REPO_URL} ArtexExplorerCli && cd ArtexExplorerCli && {script}"),
+            home()?,
+        ),
+    })
 }
 
 pub fn open_releases() -> io::Result<()> {

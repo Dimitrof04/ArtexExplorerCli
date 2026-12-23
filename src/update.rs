@@ -28,7 +28,7 @@ fn check_update() -> Option<bool> {
         return None;
     }
     let remote = String::from_utf8(out.stdout).ok()?;
-    Some(parse(&remote) > parse(VERSION_LOCAL))
+    Some(parse(&remote) > parse(&local_version()))
 }
 
 /// Roda em outra thread pra não travar a UI
@@ -124,4 +124,13 @@ pub fn restart(exe: &Path) -> io::Result<()> {
     {
         Command::new(exe).status().map(|_| ())
     }
+}
+
+fn local_version() -> String {
+    if cfg!(debug_assertions) {
+        if let Ok(v) = std::env::var("ARTEX_VERSION") {
+            return v;
+        }
+    }
+    VERSION_LOCAL.to_string()
 }

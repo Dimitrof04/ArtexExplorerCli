@@ -58,7 +58,18 @@
         "pack_zip": "Pack as .zip",
         "pack_targz": "Pack as .tar.gz",
         "language_title": "Language - fan translations folder: {}",
-        "Identifier": "Unknown Provider"
+        "Identifier": "Unknown Provider",
+
+        // update menu
+        "UpdTitle": "Updates",
+        "UpdGitPull": "Update with git pull",
+        "UpdDowload": "Download new version (Releases page)",
+        "Install": "Install",
+        "DowloadNewVersion": "Download new version",
+        "CloseMenu": "Close menu",
+        "RestartProgam": "Restart program",
+        "ContinueUse": "Continue using",
+        "UpdAvailable": "A new version is available"
     },
 
     // ---------------------------------------------------- prompts / input fields

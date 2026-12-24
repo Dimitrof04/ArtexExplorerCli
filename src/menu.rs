@@ -42,6 +42,13 @@ pub enum MenuResult {
 }
 
 impl Menu {
+    pub fn new(title: impl Into<String>, mut items: Vec<Item>, sel: usize) -> Self {
+        items.push(Item {
+            label: lang::t("menu.CloseMenu").into(),
+            action: Action::CloseMenu,
+        });
+        Self { title: title.into(), items, sel }
+    }
     pub fn handle_key(&mut self, k: KeyEvent) -> MenuResult {
         match k.code {
             KeyCode::Up | KeyCode::Char('w') | KeyCode::Char('W') => {
@@ -112,11 +119,7 @@ pub fn open_menu_file(cfg: &Config, path: &Path) -> Menu {
         .get_as::<usize>("General", "DefaultOpen")
         .unwrap_or(0)
         .min(items.len().saturating_sub(1));
-    Menu {
-        title: lang::tf("menu.open_title", &[&name_of(path)]),
-        items,
-        sel: default_sel,
-    }
+    Menu::new(lang::tf("menu.open_title", &[&name_of(path)]), items, default_sel)
 }
 
 pub fn open_menu_disk(cfg: &Config) -> Menu {
@@ -162,11 +165,7 @@ pub fn open_menu_disk(cfg: &Config) -> Menu {
         add(&text, Action::Go_to_dir(path_str));
     }
 
-    Menu {
-        title: lang::t("menu.disk_title").into(),
-        items,
-        sel: 0,
-    }
+    Menu::new(lang::t("menu.disk_title"), items, 0)
 }
 /// Menu do Z (empacotar / descompactar).
 pub fn archive_menu(path: &Path) -> Menu {
@@ -186,11 +185,7 @@ pub fn archive_menu(path: &Path) -> Menu {
         label: lang::t("menu.pack_targz").into(),
         action: Action::Pack(p.clone(), Kind::TarGz),
     });
-    Menu {
-        title: lang::tf("menu.archive_title", &[&name_of(path)]),
-        items,
-        sel: 0,
-    }
+    Menu::new(lang::tf("menu.archive_title", &[&name_of(path)]), items, 0)
 }
 
 pub fn update_menu() -> Menu {
@@ -201,17 +196,15 @@ pub fn update_menu() -> Menu {
     let items = vec![
         Item { label: lang::t(first).into(), action: Action::UpdInstall },
         Item { label: lang::t(second).into(), action: Action::UpdDowload },
-        Item { label: lang::t("menu.CloseMenu").into(), action: Action::CloseMenu },
     ];
-    Menu { title: lang::t("menu.UpdTitle").into(), items, sel: 0 }
+    Menu::new(lang::t("menu.UpdTitle"), items, 0)
 }
 
 pub fn finish_update_menu() -> Menu {
     let items = vec![
         Item { label: lang::t("menu.RestartProgam").into(), action: Action::UpdRestart },
-        Item { label: lang::t("menu.ContinueUse").into(), action: Action::CloseMenu },
     ];
-    Menu { title: lang::t("menu.UpdTitle").into(), items, sel: 0 }
+    Menu::new(lang::t("menu.UpdTitle"), items, 0)
 }
 
 /// Menu do L (escolher idioma). Oficiais primeiro, depois as traduções de fãs (com "(Fan-made)").
@@ -229,10 +222,5 @@ pub fn language_menu() -> Menu {
     let dir = lang::fan_dir()
         .map(|d| d.display().to_string())
         .unwrap_or_else(|| "?".into());
-    Menu {
-        title: lang::tf("menu.language_title", &[&dir]),
-        items,
-        sel,
-    }
+    Menu::new(lang::tf("menu.language_title", &[&dir]), items, sel)
 }
- 

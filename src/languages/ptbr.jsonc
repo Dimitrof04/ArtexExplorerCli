@@ -66,6 +66,7 @@
         "pack_targz": "Empacotar como .tar.gz",
         "language_title": "Idioma - pasta de traduções de fãs: {}",
         "Identifier": "Fornecedor Desconhecido",
+
         "UpdTitle": "Menu de Atualizacao",
         "UpdGitPull": "Atualizar ArtexExplorer (gitpull)",
         "UpdDowload": "Ir pra Pagina (Releases) do ArtexExplorer",
@@ -73,7 +74,8 @@
         "DowloadNewVersion": "Ir pra Pagina (Releases) do ArtexExplorer",
         "RestartProgam": "Reabrir Progama",
         "ContinueUse": "Continuar Usando",     
-        "CloseMenu": "Fechar"
+        "CloseMenu": "Fechar",
+        "UpdAvailable": "Uma nova Versao esta disponivel"
     },
 
     // ---------------------------------------------------- perguntas / campos de digitar

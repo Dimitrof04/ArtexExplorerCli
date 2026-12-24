@@ -1,0 +1,35 @@
+-- A1.0
++ Add Config.ini
++ Add Style and Config
+
+-- A1.1 / A1.1.2 / A1.1.3
++ Add close path
++ Go_to_dir
++ Partition Menu
++ Multpli Select Lists
++ Zip/tar pack or unpack files or folder
++ Now everything belongs in the same folder (on Linux, for example: .config/ArtexExplorer)
+
+-- A1.1.4
++ Option to delete multiple files added
+
+-- A1.2
++ Language Menu
+
+-- A1.2.1
++ Change the rendering system (From "Update on event" to "Update X times per second")
+
+-- A1.2.2
++ First attempt at compiling for all versions (across different processors and operating systems—Linux and Windows)
+
+-- A1.2.3
++ Add support for transparent backgrounds to terminal emulators
+
+-- A1.2.4
++ Native terminal emulator within ArtexExplorer
+
+-- A1.2.5
++ Compatible with additional translations + creator identification
+
+-- A1.2.6 / A1.2.7
++ Update / Dowload / install ArtexExplorer

@@ -117,6 +117,7 @@ ArtexExplorer /path/to/directory
 | **Z** | pack or unpack a file or folder |
 | **L** | Opens the language menu |
 | **:** | Run command |
+| **U** | Update ArtexExplorer |
 | **G** | go to a folder | `(cd)` |
 | **Shift + G** | Open the partition menu |
 

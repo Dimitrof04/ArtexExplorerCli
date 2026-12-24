@@ -61,15 +61,6 @@ pub fn install_dir() -> Option<PathBuf> {
         })
 }
 
-fn run(cmd: &mut Command) -> io::Result<()> {
-    let status = cmd.status()?;
-    if status.success() {
-        Ok(())
-    } else {
-        Err(io::Error::other(format!("comando falhou: {status}")))
-    }
-}
-
 /// git pull (ou clone, se não existir) + script de instalação
 /// Comando do update e a pasta onde ele deve rodar
 pub fn install_command() -> Option<(String, PathBuf)> {

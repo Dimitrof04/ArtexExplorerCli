@@ -15,7 +15,7 @@
     // ---------------------------------------------------- help bar
     "help": [
         "W/Up Up S/Down Down O/Enter Open R Rename N New File P Short path G Go to folder L Language",
-        "C Copy X Cut V Paste D Delete Z Zip/unzip H Show/Hide Shift+G Open partition menu, U Refresh, Ctrl+C Close",
+        "C Copy X Cut V Paste D Delete Z Zip/unzip H Show/Hide Shift+G Open partition menu, U Update, Ctrl+C Close",
         "Shift+C Add to copy list Shift+X Add to cut list Shift+D Add to delete list, : Run command"
     ],
 
@@ -67,7 +67,7 @@
         "Install": "Install",
         "DowloadNewVersion": "Download new version",
         "CloseMenu": "Close menu",
-        "RestartProgam": "Restart program",
+        "RestartProgam": "Close program",
         "ContinueUse": "Continue using",
         "UpdAvailable": "A new version is available"
     },

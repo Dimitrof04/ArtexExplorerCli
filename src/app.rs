@@ -71,10 +71,10 @@ pub struct App {
     pub sizes: Sizes,
     pub config: Config,
     pub dps: u32,
-    pub pending_install: bool,                              // false
-    pub quit: bool,                                         // false
-    pub restart: bool,        
-    pub updating: bool,                              // false
+    pub pending_install: bool, // false
+    pub quit: bool,            // false
+    pub restart: bool,
+    pub updating: bool,                                     // false
     pub update_rx: Option<std::sync::mpsc::Receiver<bool>>, // Some(update::check_in_background())
     busy: bool,
     last_refresh: Instant,
@@ -144,10 +144,10 @@ impl App {
             sizes: Sizes::new(),
             config,
             dps: 0,
-            pending_install: false,                         // false
-            quit: false,                                    // false
-            restart: false,     
-            updating: false,                            // false
+            pending_install: false, // false
+            quit: false,            // false
+            restart: false,
+            updating: false,                                // false
             update_rx: Some(update::check_in_background()), // Some(update::check_in_background())
             busy: false,
             last_refresh: Instant::now(),
@@ -352,6 +352,10 @@ impl App {
         self.mode = Mode::Menu(menu::update_menu())
     }
 
+    pub fn open_finishi_updmenu(&mut self) {
+        self.mode = Mode::Menu(menu::finish_update_menu())
+    }
+
     /// Executa a opção escolhida em um menu.
     pub fn run_action(&mut self, action: Action) {
         match action {
@@ -469,7 +473,7 @@ impl App {
                     }
                     Err(e) => self.status = lang::tf("status.error.run", &[&e]),
                 }
-                menu::finish_update_menu();
+                self.open_finishi_updmenu();
             }
             Action::UpdDowload => {
                 if let Err(e) = update::open_releases() {
@@ -482,7 +486,7 @@ impl App {
             }
             Action::CloseMenu => {
                 self.restart = false;
-                self.quit = true;
+                self.mode = Mode::Normal;
             }
         }
     }

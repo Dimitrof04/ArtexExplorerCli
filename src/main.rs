@@ -32,9 +32,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-/// DPS (desenhos por segundo) usado quando `[General] DPS` não existe ou é inválido.
 const DEFAULT_DPS: u32 = 30;
-/// Teto de DPS.
 const MAX_DPS: u32 = 999;
 
 /// Lê `[General] DPS` a cada frame, então dá pra mudar o valor com o programa rodando
@@ -83,9 +81,6 @@ fn main() -> io::Result<()> {
                             break 'main;
                         }
                         forced = true;
-                        if app.pending_install {
-                            break; // para de ler teclas e vai instalar
-                        }
                     }
                     Event::Resize(..) => forced = true,
                     _ => {}
@@ -93,12 +88,15 @@ fn main() -> io::Result<()> {
                 if !event::poll(Duration::ZERO)? {
                     break;
                 }
-                if app.restart {
-                    update::restart(&exe)?;
-                }
             }
         }
 
+        out.flush()?;
+
+        // 2. só agora reinicia
+        if app.restart {
+            update::restart(&exe)?;
+        }
         // estado: tamanhos, jobs e auto-refresh da pasta (barato, roda todo ciclo)
         app.poll();
 

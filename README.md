@@ -199,12 +199,12 @@ ArtexExplorer /path/to/directory
 | **Intens** | `Intens` | The number of subfolders and files |
 | **Fname** | `Intens` | The name of the file |
 | **date** | `Intens` | The date of a file |
+| **%%** | `Intens` | The percentage that the file/subfolder occupies in the folder |
+| **bar** | `Intens` | The bar shows, through its size, how much space that file/subfolder occupies |
+| **size** | `Intens` | The size of the folder or file |
+| **type** | `Intens` | Is a folder or a File |
+| **path** | `Intens` | The path to the folder |
 | --- | **Misc** | Misc Flags |
-| **%%** | `Misc` | The percentage that the file/subfolder occupies in the folder |
-| **bar** | `Misc` | The bar shows, through its size, how much space that file/subfolder occupies |
-| **size** | `Misc` | The size of the folder or file |
-| **type** | `Misc` | Is a folder or a File |
-| **path** | `Misc` | The path to the folder |
 | **username** | `Misc` | Your username |
 | **version** | `Misc` | The version of Artex Explorer |
 | **dps** | `Misc` | Shows how many drawings per second are being generated |

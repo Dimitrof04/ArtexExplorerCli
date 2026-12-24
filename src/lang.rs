@@ -59,7 +59,8 @@ pub struct LangInfo {
     pub id: String,
     /// Nome para mostrar; em traduções de fãs já vem com "(Fan-made)".
     pub label: String,
-    pub fan: bool,
+    
+    // pub fan: bool,
 }
 
 static CURRENT: RwLock<Option<&'static Lang>> = RwLock::new(None);
@@ -188,7 +189,7 @@ pub fn available() -> Vec<LangInfo> {
                 label = format!("{} - {}", label, a);
             }
             let pct = read_official(&id).map(|s| translated_percent(&s)).unwrap_or(0);
-            LangInfo { id, label: format!("{} [{}%]", label, pct), fan: false }
+            LangInfo { id, label: format!("{} [{}%]", label, pct)}
         })
         .collect();
     list.sort_by_key(|l| l.label.to_lowercase());
@@ -210,7 +211,7 @@ pub fn available() -> Vec<LangInfo> {
                     author,
                     read_fan(&stem).map(|s| translated_percent(&s)).unwrap_or(0)
                 ),
-                fan: true,
+                //fan: true,
             });
         }
     }

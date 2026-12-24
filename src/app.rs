@@ -1,8 +1,8 @@
 //! Estado do explorador: pasta atual, lista de itens, modos e ações.
 
 use std::{
-    fs, io,
-    path::{self, Path, PathBuf},
+    fs,
+    path::{Path, PathBuf},
     sync::mpsc::{self, Receiver, Sender},
     thread,
     time::{Duration, Instant, SystemTime},
@@ -20,7 +20,7 @@ use crate::{
 };
 
 use crate::shell::Output;
-use crossterm::event::KeyCode;
+// use crossterm::event::KeyCode;
 
 #[derive(Clone, Copy, PartialEq)]
 pub enum Mark {
@@ -44,7 +44,7 @@ pub struct Entry {
 pub enum InputAction {
     Rename(PathBuf),
     New,
-    Go_to_dir,
+    GotoDir,
     RunCommand,
 }
 
@@ -347,6 +347,8 @@ impl App {
     }
 
     fn set_mark(&mut self, path: PathBuf, mark: Mark) {
+        // *, C, X e D não se misturam: ao trocar de tipo, limpa o anterior
+        self.marked.retain(|(_, m)| *m == mark);
         match self.marked.iter_mut().find(|(p, _)| *p == path) {
             Some(item) => item.1 = mark,
             None => self.marked.push((path, mark)),
@@ -475,7 +477,7 @@ impl App {
                         .map_err(|e| e.to_string())
                 });
             }
-            Action::Go_to_dir(path) => {
+            Action::GotoDir(path) => {
                 let raw = path.trim();
 
                 let home = || {
@@ -592,7 +594,7 @@ impl App {
                 }
                 Err(e) => self.status = lang::tf("status.error.generic", &[&e]),
             },
-            InputAction::Go_to_dir => {
+            InputAction::GotoDir => {
                 let raw = text.trim();
 
                 let home = || {

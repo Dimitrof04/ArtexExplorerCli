@@ -1,6 +1,11 @@
 # ArtexExplorer
 
-## A terminal-based file explorer written in Rust (`ArtexExplorerCLI`)
+## It is a file explorer—much like others—that is highly customizable, compatible, and runs in a terminal
+
+**Compatible and Stable**
+**Highly customizable via the `Config.ini` file**
+**Run in the `terminal`**
+**Accepts fan-made languages**
 
 # Themes
 ## **Default**
@@ -28,7 +33,6 @@ Background = #2ed5ff
 Maxfloat = 1
 Mode = Linux
 Corner = @
-selected = >
 ClosePath = 1
 [TopBar]
 Left = "{username} {path}"
@@ -48,7 +52,6 @@ TextColor = #ff00bf
 ```ini
 [General]
 Corner = +
-selected = >
 BarFill = ●
 BarEmpty = ○
 BarWidth = 7
@@ -70,7 +73,6 @@ format = "{Fname} Present {size} {date} {bar}{%%}"
 [General]
 Maxfloat = 1
 Mode = Linux
-selected = >
 BarFill = ●
 BarWidth = 5
 [TopBar]
@@ -118,14 +120,14 @@ ArtexExplorer
 ArtexExplorer /path/to/directory
 ```
 
-# Keys
+# Keysbinds
 
 | Key | action |
 | --- | --- |
 | **W/UP** | Go up |
 | **S/down** | Go down |
 | **F/SPACE** | selected intem |
-| **ESCAPE** | clear selectedlist or Exit |
+| **ESCAPE** | Clear selectedlist or Exit **ArtexExplorer** |
 | **C** | Copies a file |
 | **X** | Cut a file |
 | **D** | Delete a file |
@@ -143,6 +145,7 @@ ArtexExplorer /path/to/directory
 | **U** | Update ArtexExplorer |
 | **G** | go to a folder | `(cd)` |
 | **Shift + G** | Open the partition menu |
+
 ## Configs
 ### General
 
@@ -152,7 +155,8 @@ ArtexExplorer /path/to/directory
 | **DefaultOpen** | `int` | 0 |
 | **Mode** | `string` | sys |
 | **Corner** | `char` | + |
-| **selected** | `char` | * |
+| **selected** | `char` | > |
+| **multpliselected** | `char` | + |
 | **ShowKeys** | `int` | 1 |
 | **Language** | `string` | enus |
 | **DPS** | `int` | 30 |
@@ -165,13 +169,16 @@ ArtexExplorer /path/to/directory
 
 | Key | Type | Default |
 | --- | --- | --- |
+| **TopBar** | --- | --- |
 | **Left** | `string` | "{path}" |
-| **Center** | `string` | "# (comment)" |
+| **Center** | `string` | ``# (comment)`` |
 | **Right** | `string` | "{min}/{total}" |
+| **BottomBar** | --- | --- |
+| **Left** | `string` | ``# (comment)`` |
+| **Center** | `string` | ``# (comment)`` |
+| **Right** | `string` | "{version}" |
 | --- | --- | --- |
 | **Disk** | `string` | "{path} {label} {free}/{total}" |
-
-*The bottom bar is entirely commented out by default.*
 ### Normal / Selected
 
 | Key | Default | Mode |
@@ -185,14 +192,13 @@ ArtexExplorer /path/to/directory
 
 | Flag | Category | Description |
 | --- | --- | --- |
-| --- | **Folder** | Folder Flags |
-| **selected** | `Folder` | The `i (index)` of the file |
-| **total** | `Folder` | The total number of files in the folder |
-| **Dname** | `Folder` | The name of the Directory |
-| **Intens** | `Folder` | The number of subfolders and files |
-| --- | **File** | File Flags |
-| **Fname** | `File` | The name of the file |
-| **date** | `File` | The date of a file |
+| --- | **Intens** | Intens `(Folder && File)` Flags |
+| **selected** | `Intens` | The `i (index)` of the file |
+| **total** | `Intens` | The total number of files in the folder |
+| **Dname** | `Intens` | The name of the Directory |
+| **Intens** | `Intens` | The number of subfolders and files |
+| **Fname** | `Intens` | The name of the file |
+| **date** | `Intens` | The date of a file |
 | --- | **Misc** | Misc Flags |
 | **%%** | `Misc` | The percentage that the file/subfolder occupies in the folder |
 | **bar** | `Misc` | The bar shows, through its size, how much space that file/subfolder occupies |

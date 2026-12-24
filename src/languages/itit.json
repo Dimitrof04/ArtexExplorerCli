@@ -5,7 +5,7 @@
         "Identifier": "AI-Powered Self-Translation"
     },
     "help": [
-        "W/Su Su S/Giù Giù O/Invio Apri R Rinomina N Nuovo file P Percorso breve G Vai alla cartella L Lingua",
+        "W/⬆ Su S/⬇ Giù O/Invio Apri R Rinomina N Nuovo file P Percorso breve G Vai alla cartella L Lingua",
         "C Copia X Taglia V Incolla D Elimina Z Zip/unzip H Mostra/Nascondi Shift+G Partizioni, U Aggiorna, Ctrl+C Chiudi",
         "Shift+C Aggiungi a copia Shift+X Aggiungi a taglia Shift+D Aggiungi a elimina, : Comando"
     ],

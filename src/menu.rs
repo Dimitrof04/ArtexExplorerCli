@@ -1,11 +1,11 @@
 //! Menus de escolha (abrir arquivo, empacotar) e as ações que eles disparam.
 use crossterm::event::{KeyCode, KeyEvent};
-use tar::EntryType::Directory;
+// use tar::EntryType::Directory;
 use std::path::{Path, PathBuf};
 use sysinfo::Disks;
 
 use crate::{
-    app::InputAction, archive::{self, Kind}, config::Config, lang, open, update, util,
+    archive::{self, Kind}, config::Config, lang, open, update, util,
 };
 
 #[derive(Clone)]
@@ -16,7 +16,7 @@ pub enum Action {
     Run(PathBuf),
     Pack(Vec<PathBuf>, PathBuf, Kind), // (itens, pasta de destino, tipo)
     Unpack(PathBuf),
-    Go_to_dir(String),
+    GotoDir(String),
     SetLang(String), // id do idioma: "ptbr", "enus", "fan:arquivo"
     UpdInstall,
     CloseMenu,
@@ -162,7 +162,7 @@ pub fn open_menu_disk(cfg: &Config) -> Menu {
             .split_whitespace()
             .collect::<Vec<_>>()
             .join(" ");
-        add(&text, Action::Go_to_dir(path_str));
+        add(&text, Action::GotoDir(path_str));
     }
 
     Menu::new(lang::t("menu.disk_title"), items, 0)

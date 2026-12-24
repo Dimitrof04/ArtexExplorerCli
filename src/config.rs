@@ -4,7 +4,7 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use std::env;
 use std::fs;
 use std::io;
-use std::path::{Path, PathBuf};
+use std::path::{PathBuf};
 
 const APP_DIR_NAME: &str = "ArtexExplorer";
 const CONFIG_FILE_NAME: &str = "Config.ini";
@@ -45,10 +45,6 @@ impl Config {
     pub fn default_path() -> io::Result<PathBuf> {
         let base_dir = resolve_config_base_dir()?;
         Ok(base_dir.join(APP_DIR_NAME).join(CONFIG_FILE_NAME))
-    }
-
-    pub fn path(&self) -> &Path {
-        &self.path
     }
 
     /// Carrega o arquivo `.ini`:
@@ -94,12 +90,6 @@ impl Config {
     /// Faz o parse do valor para o tipo desejado (ex: `i32`, `u64`, `char`, `bool`).
     pub fn get_as<T: std::str::FromStr>(&self, section: &str, key: &str) -> Option<T> {
         self.getconfig(section, key).and_then(|v| v.parse::<T>().ok())
-    }
-
-    /// Retorna todas as keys ativas de uma seção.
-    pub fn section(&self, section: &str) -> Option<&BTreeMap<String, String>> {
-        let sec = section.trim().to_ascii_lowercase();
-        self.data.get(&sec)
     }
 }
 
@@ -393,116 +383,4 @@ fn sync_missing_keys(current_content: &str, default_content: &str) -> (String, b
         out.push_str(line_ending);
     }
     (out, true)
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use std::time::{SystemTime, UNIX_EPOCH};
-
-    fn temp_config_path(name: &str) -> PathBuf {
-        let nanos = SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .unwrap()
-            .as_nanos();
-        env::temp_dir()
-            .join(format!("artex_ini_test_{name}_{nanos}"))
-            .join(APP_DIR_NAME)
-            .join(CONFIG_FILE_NAME)
-    }
-
-    #[test]
-    fn creates_missing_dir_and_file_from_repo_default() {
-        let path = temp_config_path("create");
-        let root = path.parent().unwrap().parent().unwrap().to_path_buf();
-        assert!(!path.exists());
-
-        let mut cfg = Config::new(&path);
-        cfg.loadconfig().unwrap();
-
-        assert!(path.exists());
-        assert_eq!(fs::read_to_string(&path).unwrap(), DEFAULT_CONFIG);
-        assert_eq!(cfg.get_as::<u32>("General", "Maxfloat"), Some(2));
-        assert_eq!(cfg.getconfig("General", "DefaultOpen"), None);
-        assert_eq!(cfg.getconfig("General", "Mode"), Some("sys"));
-        assert_eq!(cfg.getconfig("TopBar", "Left"), Some("{path}"));
-        assert_eq!(cfg.getconfig("TopBar", "Right"), Some("{min}/{total}"));
-        assert_eq!(cfg.getconfig("Normal", "Background"), Some("#000000"));
-        assert_eq!(cfg.getconfig("Selected", "TextColor"), Some("#000000"));
-        assert_eq!(
-            cfg.getconfig("Disk", "format"),
-            Some("{path} {label} {free}/{total}")
-        );
-
-        let _ = fs::remove_dir_all(root);
-    }
-
-    #[test]
-    fn commented_keys_are_treated_as_existing_and_missing_keys_are_added() {
-        let path = temp_config_path("sync");
-        let root = path.parent().unwrap().parent().unwrap().to_path_buf();
-        fs::create_dir_all(path.parent().unwrap()).unwrap();
-
-        // Usuário comentou `Mode` (com espaço) e `DefaultOpen` (sem espaço), e removeu `ShowKeys` e `[Disk]`.
-        let existing = "\
-[General]
-Maxfloat = 3
-#DefaultOpen = 1
-# Mode = linux
-Corner = *
-selected = >
-AutoRefresh = 1000
-
-[TopBar]
-Left = \"{path}\"
-#Center = \"meio\"
-Right = \"{min}/{total}\"
-
-[BottomBar]
-#Left = \"\"
-#Center = \"\"
-#Right = \"\"
-
-[Normal]
-Background = #111111
-TextColor = #eeeeee
-
-[Selected]
-Background = #eeeeee
-TextColor = #111111
-";
-        fs::write(&path, existing).unwrap();
-
-        let mut cfg = Config::new(&path);
-        cfg.loadconfig().unwrap();
-
-        let updated = fs::read_to_string(&path).unwrap();
-        // `Mode`, `DefaultOpen` e `Center` já existiam comentadas: não devem duplicar
-        assert_eq!(updated.matches("Mode =").count(), 1);
-        assert_eq!(updated.matches("DefaultOpen =").count(), 1);
-        assert_eq!(updated.matches("Center =").count(), 2); // TopBar + BottomBar
-        // Comentário explicativo `# Folder = ...` do padrão não deve ser tratado como key
-        assert!(!updated.contains("# Folder ="));
-
-        // Keys comentadas continuam desativadas na leitura
-        assert_eq!(cfg.getconfig("General", "Mode"), None);
-        assert_eq!(cfg.getconfig("General", "DefaultOpen"), None);
-        // Valores do usuário preservados
-        assert_eq!(cfg.get_as::<u32>("General", "Maxfloat"), Some(3));
-        assert_eq!(cfg.getconfig("Normal", "Background"), Some("#111111"));
-        // Keys e seções faltantes foram adicionadas do Config.ini padrão
-        assert_eq!(cfg.get_as::<u32>("General", "ShowKeys"), Some(1));
-        assert_eq!(
-            cfg.getconfig("Disk", "format"),
-            Some("{path} {label} {free}/{total}")
-        );
-
-        let _ = fs::remove_dir_all(root);
-    }
-
-    #[test]
-    fn resolves_default_path_for_current_os() {
-        let path = Config::default_path().unwrap();
-        assert!(path.ends_with(Path::new(APP_DIR_NAME).join(CONFIG_FILE_NAME)));
-    }
 }

@@ -5,7 +5,7 @@
         "Identifier": "AI-Powered Self-Translation"
     },
     "help": [
-        "W/Hoch Hoch S/Runter Runter O/Enter Öffnen R Umbenennen N Neu P Kurzpfad G Zu Ordner L Sprache",
+        "W/⬆ Hoch S/⬇ Runter O/Enter Öffnen R Umbenennen N Neu P Kurzpfad G Zu Ordner L Sprache",
         "C Kopieren X Ausschneiden V Einfügen D Löschen Z Zip/Entpacken H Ein/Ausblenden Shift+G Partitionen, U Neu laden, Ctrl+C Ende",
         "Shift+C Zur Kopierliste Shift+X Zur Ausschneideliste Shift+D Zur Löschliste, : Befehl"
     ],

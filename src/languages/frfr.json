@@ -5,7 +5,7 @@
         "Identifier": "AI-Powered Self-Translation"
     },
     "help": [
-        "W/Haut Monter S/Bas Descendre O/Entrée Ouvrir R Renommer N Nouveau P Chemin court G Aller au dossier L Langue",
+        "W/⬆ Monter S/⬇ Descendre O/Entrée Ouvrir R Renommer N Nouveau P Chemin court G Aller au dossier L Langue",
         "C Copier X Couper V Coller D Supprimer Z Zip/dézip H Afficher/Masquer Shift+G Partitions, U Actualiser, Ctrl+C Quitter",
         "Shift+C Ajouter à copier Shift+X Ajouter à couper Shift+D Ajouter à supprimer, : Commande"
     ],

@@ -19,7 +19,7 @@
     // ----------------,------------------------------------ barra de ajuda
     // (aparece quando General.ShowKeys = 1; uma linha por item da lista)
     "help": [
-        "W/Up Para Cima S/Down Para Baixo O/Enter Abrir R Nomear N Novo Arquivo P Caminho Curto G ir pra pasta L Idioma",
+        "W/⬆ Para Cima S/⬇ Para Baixo O/Enter Abrir R Nomear N Novo Arquivo P Caminho Curto G ir pra pasta L Idioma F Selecionar",
         "C copiar X cortar V colar D deletar Z zip/unzip H Mostrar/Esconder Shift+G Abrir menu de particoes, U Atualizar, Ctrl+C Fechar",
         "Shift+C Adicionar na lista de copias Shift+X Adicionar na lista de cortes Shift+D Adicionar na lista de deletar, : Rodar comando"
     ],

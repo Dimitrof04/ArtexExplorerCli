@@ -33,3 +33,11 @@
 
 -- A1.2.6 / A1.2.7
 + Update / Dowload / install ArtexExplorer
+
+-- A1.2.8
++ Attempt to unify multipleselectd lists into a single selection
+
+-- A1.2.9
++ Fix all compiler warnings (20+ > 0)
++ Fix multipleselectd lists bugs
++ Escape now Exit in ArtexExplorer

@@ -3,7 +3,7 @@
 use crossterm::event::{KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
 
 use crate::{
-    app::{App, InputAction, Mark, Mode}, editor::EditorEvent, fsops, lang, menu::{self, Action, MenuResult}, safe,
+    app::{App, InputAction, Mark, Mode}, editor::EditorEvent, lang, menu::{self, MenuResult}, safe,
 };
 
 impl App {
@@ -16,6 +16,10 @@ impl App {
             && matches!(k.code, KeyCode::Char('c' | 'C'));
         // Ctrl+C fecha tudo, menos dentro do editor (lá ele só fecha o editor)
         if ctrl_c && !matches!(self.mode, Mode::Editor(_) | Mode::Output(_)) {
+            return true;
+        }
+        // Esc na tela principal sem nada marcado: sai (com marcas, só limpa)
+        if k.code == KeyCode::Esc && matches!(self.mode, Mode::Normal) && self.marked.is_empty() {
             return true;
         }
         if let Err(msg) = safe::run("teclado", || self.dispatch(k)) {
@@ -145,7 +149,7 @@ impl App {
                 self.mode = Mode::Input {
                     prompt: lang::t("prompt.goto").into(),
                     buf: self.cwd.to_string_lossy().into_owned(), // ou String::new()
-                    action: InputAction::Go_to_dir,
+                    action: InputAction::GotoDir,
                 };
             }
             KeyCode::Char('d') => {

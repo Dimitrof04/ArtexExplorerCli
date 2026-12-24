@@ -33,6 +33,8 @@ const DEFAULT_FILE_FORMAT: &str = "{Fname} {type} {hidden} {size} {Intens}";
 struct UiTheme {
     corner: char,
     selected_char: char,
+    /// `[General] multpliselectedd`: char dos itens selecionados.
+    multi_char: char,
     show_keys: bool,
     max_float: usize,
     mode: String,
@@ -93,6 +95,10 @@ impl UiTheme {
                 .getconfig("General", "selected")
                 .and_then(|s| s.chars().next())
                 .unwrap_or('*'),
+            multi_char: cfg
+                .getconfig("General", "multpliselected")
+                .and_then(|s| s.chars().next())
+                .unwrap_or('+'),
             show_keys: cfg.get_as::<u8>("General", "ShowKeys").unwrap_or(1) != 0,
             max_float: cfg.get_as::<usize>("General", "Maxfloat").unwrap_or(2),
             mode: cfg.get_or("General", "Mode", "sys").to_string(),
@@ -136,7 +142,7 @@ fn parse_color(raw: Option<&str>) -> Option<Color> {
 struct BarContext {
     selected: String,
     total: String,
-    Dname: String,
+    dname: String,
     dps: String,
     size: String,
     date: String,
@@ -145,11 +151,11 @@ struct BarContext {
     path: String,
     username: String,
     version: String,
-    Fname: String,
+    fname: String,
     day: String,
     monthy: String,
     year: String,
-    Intens: String,
+    intens: String,
 }
 
 impl BarContext {
@@ -161,7 +167,7 @@ impl BarContext {
             app.cwd.display().to_string()
         };
         let path = format_path_mode(&raw_path, &theme.mode);
-        let Dname = app
+        let dname = app
             .cwd
             .file_name()
             .map(|n| n.to_string_lossy().to_string())
@@ -194,7 +200,7 @@ impl BarContext {
         Self {
             selected: pos.to_string(),
             total: total.to_string(),
-            Dname,
+            dname,
             size,
             date,
             time,
@@ -202,11 +208,11 @@ impl BarContext {
             path,
             username,
             version: env!("CARGO_PKG_VERSION").to_string(),
-            Fname: env!("CARGO_PKG_NAME").to_string(),
+            fname: env!("CARGO_PKG_NAME").to_string(),
             day,
             monthy,
             year,
-            Intens: env!("CARGO_PKG_VERSION").to_string(),
+            intens: env!("CARGO_PKG_VERSION").to_string(),
             dps: app.dps.to_string(),
         }
     }
@@ -222,15 +228,15 @@ impl BarContext {
             .replace("{selected}", &self.selected)
             .replace("{min}", &self.selected)
             .replace("{total}", &self.total)
-            .replace("{Dname}", &self.Dname)
+            .replace("{Dname}", &self.dname)
             .replace("{size}", &self.size)
             .replace("{date}", &self.date)
             .replace("{type}", &self.entry_type)
             .replace("{path}", &self.path)
             .replace("{username}", &self.username)
             .replace("{version}", &self.version)
-            .replace("{Intens}", &self.Intens)
-            .replace("{Fname}", &self.Fname)
+            .replace("{Intens}", &self.intens)
+            .replace("{Fname}", &self.fname)
             .replace("{hh}", hh)
             .replace("{mn}", mn)
             .replace("{ss}", ss)
@@ -496,7 +502,7 @@ enum RowSeg<'a> {
     Tag(&'a str, Option<usize>),
 }
 
-/// Resolve uma tag de linha. Tags: Fname, type, hidden, size, Intens, date, hh, mn, ss, dd, mm, yy, %%, bar.
+/// Resolve uma tag de linha. Tags: fname, type, hidden, size, intens, date, hh, mn, ss, dd, mm, yy, %%, bar.
 fn row_tag<'a>(tag: &str, v: &'a RowValues) -> Option<(&'a str, Option<usize>)> {
     Some(match tag {
         "Fname" => (v.name.as_str(), None),
@@ -629,7 +635,7 @@ fn list_rows(app: &App, visible: usize, w: usize, theme: &UiTheme) -> Vec<(Strin
             ' '
         };
         let mark = match app.mark_of(&e.path) {
-            Some(Mark::Select) => '*',
+            Some(Mark::Select) => theme.multi_char,
             Some(Mark::Copy) => 'C',
             Some(Mark::Cut) => 'X',
             Some(Mark::Delete) => 'D',

@@ -22,6 +22,14 @@ use crate::{
 use crate::shell::Output;
 use crossterm::event::KeyCode;
 
+#[derive(Clone, Copy, PartialEq)]
+pub enum Mark {
+    Select, // *
+    Copy,   // C
+    Cut,    // X
+    Delete, // D
+}
+
 #[derive(Clone)]
 pub struct Entry {
     pub name: String,
@@ -63,16 +71,13 @@ pub struct App {
     pub scroll: usize,
     pub show_hidden: bool,
     pub short_path: bool,
-    pub copy_list: Vec<PathBuf>,
-    pub move_list: Vec<PathBuf>,
-    pub delete_list: Vec<PathBuf>,
     pub mode: Mode,
     pub status: String,
     pub sizes: Sizes,
     pub config: Config,
     pub dps: u32,
-    pub pending_install: bool, // false
-    pub quit: bool,            // false
+    pub quit: bool,
+    pub marked: Vec<(PathBuf, Mark)>,
     pub restart: bool,
     pub updating: bool,                                     // false
     pub update_rx: Option<std::sync::mpsc::Receiver<bool>>, // Some(update::check_in_background())
@@ -136,16 +141,13 @@ impl App {
             scroll: 0,
             show_hidden: false,
             short_path,
-            copy_list: Vec::new(),
-            move_list: Vec::new(),
-            delete_list: Vec::new(),
             mode: Mode::Normal,
             status: init_status,
             sizes: Sizes::new(),
             config,
             dps: 0,
-            pending_install: false, // false
-            quit: false,            // false
+            quit: false, // false
+            marked: Vec::new(),
             restart: false,
             updating: false,                                // false
             update_rx: Some(update::check_in_background()), // Some(update::check_in_background())
@@ -340,6 +342,50 @@ impl App {
         }
     }
 
+    pub fn mark_of(&self, path: &Path) -> Option<Mark> {
+        self.marked.iter().find(|(p, _)| p == path).map(|(_, m)| *m)
+    }
+
+    fn set_mark(&mut self, path: PathBuf, mark: Mark) {
+        match self.marked.iter_mut().find(|(p, _)| *p == path) {
+            Some(item) => item.1 = mark,
+            None => self.marked.push((path, mark)),
+        }
+    }
+
+    /// Espaço / Shift+C / X / D: marca o item do cursor; repetir a mesma tecla desmarca.
+    pub fn toggle_mark(&mut self, mark: Mark) {
+        let Some(path) = self.current().map(|e| e.path.clone()) else {
+            return;
+        };
+        if self.mark_of(&path) == Some(mark) {
+            self.marked.retain(|(p, _)| *p != path);
+        } else {
+            self.set_mark(path, mark);
+        }
+    }
+
+    /// Itens marcados com `*` ou com `kind`; se não houver nenhum, o item sob o cursor.
+    pub fn targets(&self, kind: Mark) -> Vec<PathBuf> {
+        let list: Vec<PathBuf> = self
+            .marked
+            .iter()
+            .filter(|(_, m)| *m == Mark::Select || *m == kind)
+            .map(|(p, _)| p.clone())
+            .collect();
+        if !list.is_empty() {
+            return list;
+        }
+        self.current().map(|e| e.path.clone()).into_iter().collect()
+    }
+
+    /// C / X: a seleção `*` vira `C` ou `X` (pronta para colar).
+    pub fn to_clipboard(&mut self, kind: Mark) {
+        for path in self.targets(kind) {
+            self.set_mark(path, kind);
+        }
+    }
+
     pub fn open_disklist(&mut self) {
         self.mode = Mode::Menu(menu::open_menu_disk(&self.config));
     }
@@ -398,10 +444,13 @@ impl App {
                     self.invalidate_and_reload();
                 }
             }
-            Action::Pack(p, kind) => {
+            Action::Pack(paths, dest, kind) => {
+                if !self.busy {
+                    self.marked.retain(|(_, m)| *m != Mark::Select);
+                }
                 let label = lang::tf("status.info.packing", &[&kind.ext()]);
                 self.start_job(label, move || {
-                    archive::pack(&p, kind)
+                    archive::pack(&paths, &dest, kind)
                         .map(|out| {
                             let n = out
                                 .file_name()
@@ -520,11 +569,9 @@ impl App {
         match action {
             InputAction::Rename(path) => match fsops::rename_in_place(&path, &text) {
                 Ok(dest) => {
-                    for l in [&mut self.copy_list, &mut self.move_list] {
-                        for p in l.iter_mut() {
-                            if *p == path {
-                                *p = dest.clone();
-                            }
+                    for (p, _) in &mut self.marked {
+                        if *p == path {
+                            *p = dest.clone();
                         }
                     }
                     self.sizes.clear();
@@ -603,9 +650,9 @@ impl App {
                 Err(e) => erros.push(format!("{}: {}", p.display(), e)),
             }
         }
-        // não deixa lixo nas outras listas
-        self.copy_list.retain(|x| !paths.contains(x));
-        self.move_list.retain(|x| !paths.contains(x));
+
+        // tira das listas o que não existe mais (inclusive o que estava dentro de pasta apagada)
+        self.marked.retain(|(p, _)| fs::symlink_metadata(p).is_ok());
 
         self.status = if erros.is_empty() {
             lang::tf("status.ok.deleted", &[&ok])
@@ -619,24 +666,31 @@ impl App {
     }
 
     pub fn paste(&mut self) {
-        if self.copy_list.is_empty() && self.move_list.is_empty() {
+        let items: Vec<(PathBuf, Mark)> = self
+            .marked
+            .iter()
+            .filter(|(_, m)| matches!(m, Mark::Copy | Mark::Cut))
+            .cloned()
+            .collect();
+        if items.is_empty() {
             self.status = lang::t("status.info.nothing_to_paste").into();
             return;
         }
         let dest = self.cwd.clone();
         let (mut copied, mut moved, mut errs) = (0, 0, Vec::new());
-        for s in self.copy_list.clone() {
-            match fsops::copy_into(&s, &dest) {
-                Ok(_) => copied += 1,
-                Err(e) => errs.push(format!("{}: {}", s.display(), e)),
+        for (src, mark) in items {
+            let res = if mark == Mark::Cut {
+                fsops::move_into(&src, &dest).map(|_| moved += 1)
+            } else {
+                fsops::copy_into(&src, &dest).map(|_| copied += 1)
+            };
+            if let Err(e) = res {
+                errs.push(format!("{}: {}", src.display(), e));
             }
         }
-        for s in std::mem::take(&mut self.move_list) {
-            match fsops::move_into(&s, &dest) {
-                Ok(_) => moved += 1,
-                Err(e) => errs.push(format!("{}: {}", s.display(), e)),
-            }
-        }
+        // o que foi movido (ou não existe mais) sai da lista; o C fica para colar de novo
+        self.marked
+            .retain(|(p, _)| fs::symlink_metadata(p).is_ok());
         self.invalidate_and_reload();
         self.status = if errs.is_empty() {
             lang::tf("status.ok.pasted", &[&copied, &moved])

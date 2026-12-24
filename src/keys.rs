@@ -3,11 +3,7 @@
 use crossterm::event::{KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
 
 use crate::{
-    app::{App, InputAction, Mode},
-    editor::EditorEvent,
-    fsops, lang,
-    menu::{self, Action, MenuResult},
-    safe,
+    app::{App, InputAction, Mark, Mode}, editor::EditorEvent, fsops, lang, menu::{self, Action, MenuResult}, safe,
 };
 
 impl App {
@@ -68,10 +64,9 @@ impl App {
 
             Mode::Confirm { paths, .. } => match k.code {
                 KeyCode::Char('y' | 'Y' | 's' | 'S') => {
-                    self.delete_list.clear();
                     self.do_delete(paths);
                 }
-                _ => self.status = lang::t("status.info.cancelled").into(), // a delete_list continua marcada
+                _ => self.status = lang::t("status.info.cancelled").into(),
             },
 
             Mode::Menu(mut m) => match m.handle_key(k) {
@@ -93,7 +88,7 @@ impl App {
             }
         }
     }
-
+    
     fn normal_key(&mut self, k: KeyEvent) {
         match k.code {
             KeyCode::Up | KeyCode::Char('w' | 'W') => {
@@ -154,70 +149,16 @@ impl App {
                 };
             }
             KeyCode::Char('d') => {
-                if !self.delete_list.is_empty() {
-                    let paths = self.delete_list.clone();
-                    self.mode = Mode::Confirm {
-                        text: lang::tf("prompt.confirm_delete_many", &[&paths.len()]),
-                        paths,
-                    };
-                } else if let Some(e) = self.current() {
-                    self.mode = Mode::Confirm {
-                        text: lang::tf("prompt.confirm_delete_one", &[&e.name]),
-                        paths: vec![e.path.clone()],
-                    };
+                let paths = self.targets(Mark::Delete);
+                if !paths.is_empty() {
+                    let text = format!("{}", paths.len()); // use o seu texto de confirmação
+                    self.mode = Mode::Confirm { text, paths };
                 }
             }
-            KeyCode::Char('D') => {
-                if let Some(p) = self.current().map(|e| e.path.clone()) {
-                    let added = fsops::toggle(&mut self.delete_list, &p);
-                    self.status = if added {
-                        lang::tf("status.info.delete_marked", &[&self.delete_list.len()])
-                    } else {
-                        lang::tf("status.info.delete_unmarked", &[&self.delete_list.len()])
-                    };
-                }
-            }
-            KeyCode::Char('z' | 'Z') => {
-                if let Some(e) = self.current() {
-                    self.mode = Mode::Menu(menu::archive_menu(&e.path));
-                }
-            }
-            // c / x = substitui a lista só com o item atual
-            KeyCode::Char('c') => {
-                if let Some(p) = self.current().map(|e| e.path.clone()) {
-                    self.copy_list = vec![p.clone()];
-                    self.move_list.retain(|x| x != &p);
-                    self.status = lang::t("status.info.copylist_one").into();
-                }
-            }
-            KeyCode::Char('x') => {
-                if let Some(p) = self.current().map(|e| e.path.clone()) {
-                    self.move_list = vec![p.clone()];
-                    self.copy_list.retain(|x| x != &p);
-                    self.status = lang::t("status.info.movelist_one").into();
-                }
-            }
-            // Shift+C / Shift+X = adiciona/remove da lista
-            KeyCode::Char('C') => {
-                if let Some(p) = self.current().map(|e| e.path.clone()) {
-                    let added = fsops::toggle(&mut self.copy_list, &p);
-                    self.move_list.retain(|x| x != &p);
-                    self.status = if added {
-                        lang::t("status.info.copylist_added").into()
-                    } else {
-                        lang::t("status.info.copylist_removed").into()
-                    };
-                }
-            }
-            KeyCode::Char('X') => {
-                if let Some(p) = self.current().map(|e| e.path.clone()) {
-                    let added = fsops::toggle(&mut self.move_list, &p);
-                    self.copy_list.retain(|x| x != &p);
-                    self.status = if added {
-                        lang::t("status.info.movelist_added").into()
-                    } else {
-                        lang::t("status.info.movelist_removed").into()
-                    };
+            KeyCode::Char('z') => {
+                let paths = self.targets(Mark::Select);
+                if !paths.is_empty() {
+                    self.mode = Mode::Menu(menu::archive_menu(paths, &self.cwd));
                 }
             }
             KeyCode::Char(':') => {
@@ -227,6 +168,14 @@ impl App {
                     action: InputAction::RunCommand,
                 };
             }
+
+            KeyCode::Char(' ' | 'f' | 'F') => self.toggle_mark(Mark::Select),
+            KeyCode::Char('C') => self.toggle_mark(Mark::Copy),
+            KeyCode::Char('X') => self.toggle_mark(Mark::Cut),
+            KeyCode::Char('D') => self.toggle_mark(Mark::Delete),
+            KeyCode::Char('c') => self.to_clipboard(Mark::Copy),
+            KeyCode::Char('x') => self.to_clipboard(Mark::Cut),
+            KeyCode::Esc => self.marked.clear(),
             KeyCode::Char('G') => self.open_disklist(),
             KeyCode::Char('l' | 'L') => self.open_langmenu(),
             KeyCode::Char('v' | 'V') => self.paste(),

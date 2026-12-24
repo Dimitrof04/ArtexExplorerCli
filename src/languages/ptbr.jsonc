@@ -48,7 +48,8 @@
             "exit": "saiu com código {}",
             "cancelled": "cancelado",
             "hint_done": "Esc/q/Enter fecha | setas/PgUp/PgDn rolam"
-        }
+        },
+        "selected": "Intens Selecionados"
     },
 
     // ---------------------------------------------------- menus

@@ -41,7 +41,8 @@
             "exit": "exited with code {}",
             "cancelled": "cancelled",
             "hint_done": "Esc/q/Enter closes | arrows/PgUp/PgDn scroll"
-        }
+        },
+        "selected": "Selected Intens"
     },
 
     // ---------------------------------------------------- menus

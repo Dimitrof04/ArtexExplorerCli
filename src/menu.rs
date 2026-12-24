@@ -14,7 +14,7 @@ pub enum Action {
     Nano(PathBuf),
     Native(PathBuf, bool), // (arquivo, somente leitura?)
     Run(PathBuf),
-    Pack(PathBuf, Kind),
+    Pack(Vec<PathBuf>, PathBuf, Kind), // (itens, pasta de destino, tipo)
     Unpack(PathBuf),
     Go_to_dir(String),
     SetLang(String), // id do idioma: "ptbr", "enus", "fan:arquivo"
@@ -167,25 +167,32 @@ pub fn open_menu_disk(cfg: &Config) -> Menu {
 
     Menu::new(lang::t("menu.disk_title"), items, 0)
 }
-/// Menu do Z (empacotar / descompactar).
-pub fn archive_menu(path: &Path) -> Menu {
-    let p = path.to_path_buf();
+/// Menu do Z (empacotar / descompactar). `dest` é a pasta onde o pacote será criado.
+/// `paths` não pode ser vazio.
+pub fn archive_menu(paths: Vec<PathBuf>, dest: &Path) -> Menu {
     let mut items = Vec::new();
-    if archive::is_archive(path) {
+    // descompactar só faz sentido com um arquivo só
+    if let [p] = paths.as_slice()
+        && archive::is_archive(p)
+    {
         items.push(Item {
             label: lang::t("menu.unpack").into(),
             action: Action::Unpack(p.clone()),
         });
     }
+    let title = match paths.as_slice() {
+        [p] => name_of(p),
+        _ => format!("{} *", paths.len()),
+    };
     items.push(Item {
         label: lang::t("menu.pack_zip").into(),
-        action: Action::Pack(p.clone(), Kind::Zip),
+        action: Action::Pack(paths.clone(), dest.to_path_buf(), Kind::Zip),
     });
     items.push(Item {
         label: lang::t("menu.pack_targz").into(),
-        action: Action::Pack(p.clone(), Kind::TarGz),
+        action: Action::Pack(paths, dest.to_path_buf(), Kind::TarGz),
     });
-    Menu::new(lang::tf("menu.archive_title", &[&name_of(path)]), items, 0)
+    Menu::new(lang::tf("menu.archive_title", &[&title]), items, 0)
 }
 
 pub fn update_menu() -> Menu {

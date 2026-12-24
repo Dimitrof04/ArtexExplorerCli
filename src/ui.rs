@@ -17,7 +17,7 @@ use crossterm::{
 use crate::shell::Output;
 
 use crate::{
-    app::{App, Entry, Mode},
+    app::{App, Entry, Mark, Mode},
     config::Config,
     lang,
     menu::Menu,
@@ -628,16 +628,12 @@ fn list_rows(app: &App, visible: usize, w: usize, theme: &UiTheme) -> Vec<(Strin
         } else {
             ' '
         };
-        let mark = match (
-            app.copy_list.contains(&e.path),
-            app.move_list.contains(&e.path),
-            app.delete_list.contains(&e.path),
-        ) {
-            (true, true, true) => 'b',
-            (true, false, false) => 'C',
-            (false, true, false) => 'X',
-            (false, false, true) => 'D',
-            _ => ' ',
+        let mark = match app.mark_of(&e.path) {
+            Some(Mark::Select) => '*',
+            Some(Mark::Copy) => 'C',
+            Some(Mark::Cut) => 'X',
+            Some(Mark::Delete) => 'D',
+            None => ' ',
         };
         let size = match (e.is_dir, e.size) {
             (_, Some(s)) => fmt_size_with_precision(s, theme.max_float),
@@ -807,14 +803,11 @@ pub fn draw(app: &mut App, out: &mut impl Write) -> io::Result<()> {
     let status = match &app.mode {
         Mode::Input { prompt, buf, .. } => format!("{}{}_", prompt, buf),
         Mode::Confirm { text, .. } => lang::tf("ui.confirm", &[&text]),
-        _ => lang::tf(
-            "ui.lists",
-            &[
-                &app.copy_list.len(),
-                &app.move_list.len(),
-                &app.delete_list.len(),
-                &app.status,
-            ],
+        _ => format!(
+            "{}: {}  {}",
+            lang::t("ui.selected"),
+            app.marked.len(),
+            app.status
         ),
     };
     queue!(

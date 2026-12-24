@@ -99,15 +99,15 @@ pub fn move_into(src: &Path, dest_dir: &Path) -> io::Result<()> {
 }
 
 /// Liga/desliga um caminho numa lista. Retorna true se foi adicionado.
-pub fn toggle(list: &mut Vec<PathBuf>, p: &Path) -> bool {
-    if let Some(i) = list.iter().position(|x| x == p) {
-        list.remove(i);
-        false
-    } else {
-        list.push(p.to_path_buf());
-        true
-    }
-}
+// pub fn toggle(list: &mut Vec<PathBuf>, p: &Path) -> bool {
+//     if let Some(i) = list.iter().position(|x| x == p) {
+//         list.remove(i);
+//         false
+//     } else {
+//         list.push(p.to_path_buf());
+//         true
+//     }
+// }
 
 pub fn rename_in_place(path: &Path, new_name: &str) -> io::Result<PathBuf> {
     let new = new_name.trim();

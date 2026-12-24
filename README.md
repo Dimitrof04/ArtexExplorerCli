@@ -43,6 +43,27 @@ TextColor = #771259
 Background = #771259
 TextColor = #ff00bf
 ```
+## **Christmas 2026**
+<img src=src/assents/Christmas-2026.png></img>
+```ini
+[General]
+Corner = +
+selected = >
+BarFill = ●
+BarEmpty = ○
+BarWidth = 7
+[TopBar]
+Left = "> {path}"
+Right = "○ {selected}/{total} ○" 
+Center = "~ Merry Christmas {username} ~"
+[Normal]
+TextColor = #8bff59
+[Selected]
+Background = #ffffff
+TextColor = #b80808
+[File]
+format = "{Fname} Present {size} {date} {bar}{%%}"
+```
 ## **My Config**
 <img src=src/assents/@Dimitrof04Config.PNG></img>
 ```ini
@@ -103,24 +124,25 @@ ArtexExplorer /path/to/directory
 | --- | --- |
 | **W/UP** | Go up |
 | **S/down** | Go down |
+| **F/SPACE** | selected intem |
+| **ESCAPE** | clear selectedlist or Exit |
 | **C** | Copies a file |
 | **X** | Cut a file |
 | **D** | Delete a file |
-| **V** | Paste the multiple files or a file |
 | **Shift + C** | Copy multiple files |
 | **Shift + X** | Cut multiple files |
 | **Shift + D** | Delete multiple files |
+| **V** | Paste the multiple files or a file |
 | **O/Enter** | Open a file |
 | **N** | Create a file or a folder |
 | **H** | Show or hide hidden files |
 | **P** | To shorten the path |
-| **Z** | pack or unpack a file or folder |
+| **Z** | pack or unpack a selectes or a selected cursor intem |
 | **L** | Opens the language menu |
 | **:** | Run command |
 | **U** | Update ArtexExplorer |
 | **G** | go to a folder | `(cd)` |
 | **Shift + G** | Open the partition menu |
-
 ## Configs
 ### General
 
@@ -168,6 +190,7 @@ ArtexExplorer /path/to/directory
 | **total** | `Folder` | The total number of files in the folder |
 | **Dname** | `Folder` | The name of the Directory |
 | **Intens** | `Folder` | The number of subfolders and files |
+| --- | **File** | File Flags |
 | **Fname** | `File` | The name of the file |
 | **date** | `File` | The date of a file |
 | --- | **Misc** | Misc Flags |

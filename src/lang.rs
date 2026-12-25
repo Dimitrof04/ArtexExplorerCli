@@ -1,7 +1,7 @@
 //! Idiomas: lê arquivos `.jsonc` / `.json`, entrega os textos por chave e permite trocar na hora.
 //!
 //! De onde vêm os idiomas:
-//!  - Oficiais:  `src/languages/<nome>.jsonc|.json` (ptbr e enus também vão embutidos no executável).
+//!  - Oficiais:  `src/languages/<nome>.jsonc|.json` (todos vão embutidos no executável).
 //!  - De fãs:    todo `.json` / `.jsonc` dentro de
 //!                 Linux:   ~/.config/ArtexExplorer/unoficialtranslates/
 //!                 Windows: %LOCALAPPDATA%\ArtexExplorer\unoficialtranslates\
@@ -44,6 +44,16 @@ const MAX_LABEL: usize = 40;
 
 const EMBED_PTBR: &str = include_str!("languages/ptbr.jsonc");
 const EMBED_ENUS: &str = include_str!("languages/enus.jsonc");
+
+/// Idiomas oficiais embutidos no executável: (id, conteúdo).
+const EMBEDDED: &[(&str, &str)] = &[
+    ("ptbr", EMBED_PTBR),
+    ("enus", EMBED_ENUS),
+    ("dede", include_str!("languages/dede.json")),
+    ("eses", include_str!("languages/eses.json")),
+    ("frfr", include_str!("languages/frfr.json")),
+    ("itit", include_str!("languages/itit.json")),
+];
 
 // ============================================================ API pública
 
@@ -170,7 +180,7 @@ pub fn fan_dir() -> Option<PathBuf> {
 /// Lista os idiomas disponíveis: oficiais primeiro, depois os de fãs (ordem alfabética em cada grupo).
 pub fn available() -> Vec<LangInfo> {
     // ---- oficiais
-    let mut ids: Vec<String> = vec!["ptbr".into(), "enus".into()];
+    let mut ids: Vec<String> = EMBEDDED.iter().map(|(id, _)| id.to_string()).collect();
     for dir in official_dirs() {
         for stem in json_stems(&dir) {
             // só nomes já no formato normalizado (ex.: "ptbr", "es", "fr")
@@ -318,11 +328,11 @@ fn read_official(id: &str) -> Result<String, String> {
             }
         }
     }
-    match id {
-        "ptbr" => Ok(EMBED_PTBR.to_string()),
-        "enus" => Ok(EMBED_ENUS.to_string()),
-        _ => Err(format!("language '{}' not found in src/languages", id)),
-    }
+    EMBEDDED
+        .iter()
+        .find(|(k, _)| *k == id)
+        .map(|(_, src)| src.to_string())
+        .ok_or_else(|| format!("language '{}' not found in src/languages", id))
 }
 
 /// Tradução de fã: `<pasta de fãs>/<nome>.jsonc|.json`.
@@ -665,6 +675,13 @@ mod tests {
         assert_eq!(translated_percent(EMBED_ENUS), 100);
         assert_eq!(translated_percent("{}"), 0);
         assert!(translated_percent(r#"{"menu": {"run": "x"}}"#) < 100);
+    }
+
+    #[test]
+    fn all_embedded_files_parse() {
+        for (id, src) in EMBEDDED {
+            assert!(parse_flat(src).is_ok(), "invalid language file: {}", id);
+        }
     }
 
     #[test]

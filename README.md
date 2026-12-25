@@ -95,15 +95,13 @@ TextColor = #ff009d
 # Installation
 
 ```sh
-git clone https://github.com/Dimitrof04/ArtexExplorerCli
-cd ArtexExplorerCli
+curl.exe -fsSLo "%TEMP%\install.bat" https://raw.githubusercontent.com/Dimitrof04/ArtexExplorerCli/refs/heads/main/install.bat && "%TEMP%\install.bat"
 ```
 
-## Linux
+## Linux | MacOS | Termux
 
 ```sh
-chmod +x install.sh
-./install.sh
+curl -fsSL https://raw.githubusercontent.com/Dimitrof04/ArtexExplorerCli/refs/heads/main/install.sh | sh
 ```
 
 ## Windows
@@ -223,17 +221,17 @@ ArtexExplorer /path/to/directory
 
 ## Location files
 ### Config File
-#### - **Linux:** `~/.config/ArtexExplorer/Config.ini`
+#### - **Linux/Termux:** `~/.config/ArtexExplorer/Config.ini`
 #### - **Windows:** `%LOCALAPPDATA%\ArtexExplorer\Config.ini`
 ### Fan Languages
-#### **Linux:** `~/.config/ArtexExplorer/Fan_Languages/`
+#### **Linux/Termux:** `~/.config/ArtexExplorer/Fan_Languages/`
 #### - **Windows:** `%LOCALAPPDATA%\ArtexExplorer\Fan_Languages\`
-
+ 
 # Alerts
 
 ## `This is the alpha version; expect glitches and bugs`
 ## **ArtexExplorer** does not yet recognize **100%** of the `flags, configs, and keys`
-## Sorry Mac users :( | I will try to bring support for Mac soon.
+## Sorry Mac users :( | I will try to bring support for Mac soon `In the current version, ArtexExplorer works on MacOS, but some important functions may fail`
 ## Perhaps ArtexExplorer does not yet support a transparent background for your terminal (though this is a very rare occurrence).
 
 # License

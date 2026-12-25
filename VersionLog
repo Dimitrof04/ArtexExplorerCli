@@ -41,3 +41,6 @@
 + Fix all compiler warnings (20+ > 0)
 + Fix multipleselectd lists bugs
 + Escape now Exit in ArtexExplorer
+
+-- A1.2.10
++ Instaler

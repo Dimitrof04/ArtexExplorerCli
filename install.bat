@@ -1,100 +1,219 @@
 @echo off
-setlocal enabledelayedexpansion
+rem Instalador do ArtexExplorer (Windows)
 
-set "REPO_DIR=%~dp0"
-if "%REPO_DIR:~-1%"=="\" set "REPO_DIR=%REPO_DIR:~0,-1%"
+rem roda a partir do TEMP, pois o git pull pode alterar este arquivo
+if "%~1"=="--run" goto :start
+copy /y "%~f0" "%TEMP%\artex_install.bat" >nul
+"%TEMP%\artex_install.bat" --run
+
+:start
+setlocal
+title ArtexExplorer Installer
+set "REPO_URL=https://github.com/Dimitrof04/ArtexExplorerCli.git"
+set "LOG=%TEMP%\artex-install.log"
+set "ROOT=%LOCALAPPDATA%\ArtexExplorer"
 set "CARGO_BIN=%USERPROFILE%\.cargo\bin"
-if exist "%CARGO_BIN%" set "PATH=%CARGO_BIN%;%PATH%"
+type nul >"%LOG%"
+call :refresh_path
 
+set "HAS_WINGET="
+set "HAS_CURL="
+where winget >nul 2>&1 && set "HAS_WINGET=1"
+where curl.exe >nul 2>&1 && set "HAS_CURL=1"
+if not defined HAS_WINGET if not defined HAS_CURL goto :no_tools
+
+:menu_rust
+call :header
+echo   O que voce quer instalar?
+echo   [x] git (obrigatorio)
+echo.
+echo   1) git + cargo
+echo   2) git + rustup
+echo   0) Sair
+echo.
+choice /c 120 /n /m "  Escolha: "
+if errorlevel 3 exit /b 0
+set "RUST=cargo"
+if errorlevel 2 set "RUST=rustup"
+
+:menu_method
+call :header
+echo   Como voce quer instalar?
+echo.
+if defined HAS_WINGET echo   1) winget
+if not defined HAS_WINGET echo   -) winget (nao encontrado)
+if defined HAS_CURL echo   2) curl.exe
+if not defined HAS_CURL echo   -) curl.exe (nao encontrado)
+echo   0) Sair
+echo.
+choice /c 120 /n /m "  Escolha: "
+if errorlevel 3 exit /b 0
+if errorlevel 2 goto :use_curl
+if not defined HAS_WINGET goto :menu_method
+set "METHOD=winget"
+goto :install
+
+:use_curl
+if not defined HAS_CURL goto :menu_method
+set "METHOD=curl"
+
+:install
+call :header
+echo   [ .. ] Instalando git...
+call :git_%METHOD%
+call :refresh_path
+where git >nul 2>&1
+if errorlevel 1 goto :fail_git
+echo   [ OK ] git
+
+echo   [ .. ] Instalando %RUST%...
+call :rust_%METHOD%
+call :refresh_path
+if "%RUST%"=="rustup" rustup default stable >>"%LOG%" 2>&1
 where cargo >nul 2>&1
-if errorlevel 1 (
-    call :install_rust
-    if errorlevel 1 exit /b 1
-)
+if errorlevel 1 goto :fail_rust
+echo   [ OK ] %RUST%
 
-echo [1/3] Compilando ArtexExplorerCLI em modo release...
-pushd "%REPO_DIR%"
-cargo build --release
-if errorlevel 1 (
-    popd
-    echo Erro ao compilar com cargo.
-    exit /b 1
-)
+call :build_tools
+
+rem ---------- projeto ----------
+set "PROJECT="
+for %%n in (ArtexExplorer ArtexExplorerCli) do if not defined PROJECT if exist "%USERPROFILE%\%%n\Cargo.toml" set "PROJECT=%USERPROFILE%\%%n"
+if defined PROJECT goto :update
+set "PROJECT=%USERPROFILE%\ArtexExplorer"
+echo   [ .. ] Clonando em %PROJECT%...
+git clone "%REPO_URL%" "%PROJECT%" >>"%LOG%" 2>&1
+if errorlevel 1 goto :fail_clone
+goto :build
+
+:update
+echo   [ .. ] Atualizando %PROJECT%...
+git -C "%PROJECT%" pull --ff-only >>"%LOG%" 2>&1
+if errorlevel 1 echo   Aviso: git pull falhou, usando a copia local.
+
+:build
+pushd "%PROJECT%"
+echo.
+echo   Compilando e instalando em %ROOT%\bin ...
+echo.
+rem um .exe em uso nao pode ser sobrescrito, mas pode ser renomeado
+set "EXE=%ROOT%\bin\ArtexExplorer.exe"
+del /f /q "%EXE%.old" >nul 2>&1
+if exist "%EXE%" move /y "%EXE%" "%EXE%.old" >nul
+cargo install --path . --root "%ROOT%" --force
+if errorlevel 1 goto :fail_build
 popd
 
-set "BIN_PATH=%REPO_DIR%\target\release\ArtexExplorerCLI.exe"
-if not exist "%BIN_PATH%" (
-    echo Binario nao encontrado em: %BIN_PATH%
-    exit /b 1
-)
+if not exist "%EXE%" goto :fail_bin
+rem remove o binario com o nome antigo
+del /f /q "%ROOT%\bin\ArtexExplorerCLI.exe" >nul 2>&1
 
-set "INSTALL_DIR=%LOCALAPPDATA%\ArtexExplorer\bin"
-set "LINK_PATH=%INSTALL_DIR%\ArtexExplorer.exe"
+powershell -NoProfile -Command "$d='%ROOT%\bin'; $p=[Environment]::GetEnvironmentVariable('Path','User'); $l=@(\"$p\".Split(';') | Where-Object {$_}); if ($l -notcontains $d) { [Environment]::SetEnvironmentVariable('Path', (($l + $d) -join ';'), 'User') }" >>"%LOG%" 2>&1
 
-if not exist "%INSTALL_DIR%" mkdir "%INSTALL_DIR%"
-if exist "%LINK_PATH%" del /f /q "%LINK_PATH%"
-
-echo [2/3] Criando link para %LINK_PATH%...
-mklink "%LINK_PATH%" "%BIN_PATH%" >nul 2>&1
-if errorlevel 1 (
-    mklink /H "%LINK_PATH%" "%BIN_PATH%" >nul 2>&1
-    if errorlevel 1 (
-        copy /Y "%BIN_PATH%" "%LINK_PATH%" >nul
-        echo Aviso: sem permissao para link simbolico/hardlink; binario copiado para %LINK_PATH%.
-    ) else (
-        echo Hardlink criado: %LINK_PATH% -^> %BIN_PATH%
-    )
-) else (
-    echo Link simbolico criado: %LINK_PATH% -^> %BIN_PATH%
-)
-
-echo [3/3] Verificando PATH do usuario...
-powershell -NoProfile -Command "$dir = '%INSTALL_DIR%'; $p = [Environment]::GetEnvironmentVariable('Path', 'User'); if (-not $p) { $p = '' }; $parts = $p.Split(';') | Where-Object { $_ -ne '' }; if ($parts -notcontains $dir) { $newPath = ($parts + $dir) -join ';'; [Environment]::SetEnvironmentVariable('Path', $newPath, 'User'); Write-Host 'Adicionado ao PATH do usuario:' $dir } else { Write-Host 'Ja esta no PATH do usuario:' $dir }"
-
+call :header
+echo   Installation successful!
 echo.
-echo Instalacao concluida! Reabra o terminal e execute: ArtexExplorer
-endlocal
+echo   1) Open ArtexExplorer
+echo   2) Close Installer
+echo.
+choice /c 12 /n /m "  Escolha: "
+if errorlevel 2 exit /b 0
+cd /d "%USERPROFILE%"
+"%EXE%"
 exit /b 0
 
-:install_rust
-echo Cargo nao encontrado. Instalando Rust automaticamente...
-set "RUSTUP_URL=https://win.rustup.rs/x86_64"
-if /i "%PROCESSOR_ARCHITECTURE%"=="ARM64" set "RUSTUP_URL=https://win.rustup.rs/aarch64"
-if /i "%PROCESSOR_ARCHITECTURE%"=="x86" if not defined PROCESSOR_ARCHITEW6432 set "RUSTUP_URL=https://win.rustup.rs/i686"
-set "RUSTUP_EXE=%TEMP%\rustup-init.exe"
+rem ================= funcoes =================
+:header
+cls
+echo +------------------------------------------+
+echo ^|         ArtexExplorer  Installer         ^|
+echo +------------------------------------------+
+echo.
+exit /b 0
 
-powershell -NoProfile -Command "try { [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12; Invoke-WebRequest -UseBasicParsing '%RUSTUP_URL%' -OutFile '%RUSTUP_EXE%' } catch { exit 1 }"
-if errorlevel 1 goto :rust_download_fail
-
-"%RUSTUP_EXE%" -y
-if errorlevel 1 goto :rust_install_fail
-
-rem O Rust no Windows precisa do linker do Visual Studio Build Tools (C++)
-set "VSWHERE=%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe"
-set "HAS_VC="
-if exist "%VSWHERE%" for /f "usebackq delims=" %%i in (`"%VSWHERE%" -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do set "HAS_VC=1"
-if defined HAS_VC goto :vc_ok
-
-echo Instalando Visual Studio Build Tools (C++)... isso pode demorar.
-where winget >nul 2>&1
-if errorlevel 1 goto :no_winget
-winget install --id Microsoft.VisualStudio.2022.BuildTools -e --accept-package-agreements --accept-source-agreements --override "--passive --wait --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended"
-goto :vc_ok
-
-:no_winget
-echo Aviso: winget nao encontrado. Instale manualmente o "Build Tools for Visual Studio" com C++:
-echo https://visualstudio.microsoft.com/visual-cpp-build-tools/
-
-:vc_ok
+:refresh_path
 if exist "%CARGO_BIN%" set "PATH=%CARGO_BIN%;%PATH%"
-where cargo >nul 2>&1
-if errorlevel 1 goto :rust_install_fail
+if exist "%ProgramFiles%\Git\cmd" set "PATH=%ProgramFiles%\Git\cmd;%PATH%"
+for /d %%d in ("%ProgramFiles%\Rust stable MSVC*") do call set "PATH=%%d\bin;%%PATH%%"
 exit /b 0
 
-:rust_download_fail
-echo Erro ao baixar o rustup. Verifique sua conexao ou instale em https://rustup.rs/
-exit /b 1
+:git_winget
+winget install --id Git.Git -e --accept-package-agreements --accept-source-agreements >>"%LOG%" 2>&1
+exit /b 0
 
-:rust_install_fail
-echo Erro ao instalar o Rust. Instale manualmente em https://rustup.rs/
+:rust_winget
+set "ID=Rustlang.Rust.MSVC"
+if "%RUST%"=="rustup" set "ID=Rustlang.Rustup"
+winget install --id %ID% -e --accept-package-agreements --accept-source-agreements >>"%LOG%" 2>&1
+exit /b 0
+
+:git_curl
+set "PATTERN=-64-bit.exe"
+if /i "%PROCESSOR_ARCHITECTURE%"=="ARM64" set "PATTERN=-arm64.exe"
+set "JSON=%TEMP%\git-release.json"
+curl.exe -fsSL -o "%JSON%" https://api.github.com/repos/git-for-windows/git/releases/latest >>"%LOG%" 2>&1
+if errorlevel 1 exit /b 1
+set "GIT_URL="
+for /f "usebackq delims=" %%u in (`powershell -NoProfile -Command "(Get-Content -Raw '%JSON%' | ConvertFrom-Json).assets | Where-Object { $_.name -like 'Git-*%PATTERN%' } | Select-Object -First 1 -ExpandProperty browser_download_url"`) do set "GIT_URL=%%u"
+if not defined GIT_URL exit /b 1
+curl.exe -fL --progress-bar -o "%TEMP%\git-setup.exe" "%GIT_URL%"
+if errorlevel 1 exit /b 1
+"%TEMP%\git-setup.exe" /VERYSILENT /NORESTART
+exit /b 0
+
+:rust_curl
+rem sem winget, os dois vem pelo rustup-init; "cargo" usa o perfil minimo
+set "ARCH=x86_64"
+if /i "%PROCESSOR_ARCHITECTURE%"=="ARM64" set "ARCH=aarch64"
+curl.exe -fL --progress-bar -o "%TEMP%\rustup-init.exe" https://win.rustup.rs/%ARCH%
+if errorlevel 1 exit /b 1
+set "PROFILE=default"
+if "%RUST%"=="cargo" set "PROFILE=minimal"
+"%TEMP%\rustup-init.exe" -y --profile %PROFILE% >>"%LOG%" 2>&1
+exit /b 0
+
+:build_tools
+rem o Rust no Windows precisa do linker do Visual Studio Build Tools
+set "VSWHERE=%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe"
+set "COMPONENT=Microsoft.VisualStudio.Component.VC.Tools.x86.x64"
+if /i "%PROCESSOR_ARCHITECTURE%"=="ARM64" set "COMPONENT=Microsoft.VisualStudio.Component.VC.Tools.ARM64"
+set "HAS_VC="
+if exist "%VSWHERE%" for /f "usebackq delims=" %%i in (`"%VSWHERE%" -products * -requires %COMPONENT% -property installationPath`) do set "HAS_VC=1"
+if defined HAS_VC exit /b 0
+echo   [ .. ] Instalando Visual Studio Build Tools, pode demorar...
+set "VS_ARGS=--passive --wait --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended"
+if /i "%PROCESSOR_ARCHITECTURE%"=="ARM64" set "VS_ARGS=%VS_ARGS% --add %COMPONENT%"
+if "%METHOD%"=="curl" goto :vs_curl
+winget install --id Microsoft.VisualStudio.2022.BuildTools -e --accept-package-agreements --accept-source-agreements --override "%VS_ARGS%" >>"%LOG%" 2>&1
+exit /b 0
+:vs_curl
+curl.exe -fL --progress-bar -o "%TEMP%\vs_BuildTools.exe" https://aka.ms/vs/17/release/vs_BuildTools.exe
+if errorlevel 1 exit /b 1
+"%TEMP%\vs_BuildTools.exe" %VS_ARGS%
+exit /b 0
+
+rem ================= erros =================
+:no_tools
+echo Aviso: nem winget nem curl.exe foram encontrados.
+echo Instale o "App Installer" pela Microsoft Store e rode de novo.
+goto :end_error
+:fail_git
+echo   [ERRO] Nao foi possivel instalar o git.
+goto :end_error
+:fail_rust
+echo   [ERRO] Nao foi possivel instalar o %RUST%.
+goto :end_error
+:fail_clone
+echo   [ERRO] Falha no git clone.
+goto :end_error
+:fail_build
+popd
+if exist "%EXE%.old" if not exist "%EXE%" move /y "%EXE%.old" "%EXE%" >nul
+echo   [ERRO] Falha no cargo install.
+goto :end_error
+:fail_bin
+echo   [ERRO] Binario nao encontrado em %ROOT%\bin
+:end_error
+echo   Log: %LOG%
+pause
 exit /b 1

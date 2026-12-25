@@ -1,178 +1,287 @@
 #!/usr/bin/env sh
-git pull
+# Instalador do ArtexExplorer (Linux, macOS e Termux)
 
-set -eu
-
-REPO_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
-BIN_PATH="$REPO_DIR/target/release/ArtexExplorerCLI"
-LINK_PATH="/usr/local/bin/ArtexExplorer"
-
-if [ "$(id -u)" -eq 0 ]; then SUDO=""; else SUDO="sudo"; fi
+REPO_URL="https://github.com/Dimitrof04/ArtexExplorerCli.git"
+LOG="${TMPDIR:-/tmp}/artex-install.$$.log"
 PM=""
+SUDO=""
+TERMUX=0
+MAC=0
 
-load_cargo_env() {
-    if [ -f "$HOME/.cargo/env" ]; then
-        # shellcheck disable=SC1091
-        . "$HOME/.cargo/env"
+# ---------- interface ----------
+header() {
+    [ -t 1 ] && printf '\033[2J\033[H'
+    echo "+------------------------------------------+"
+    echo "|         ArtexExplorer  Installer         |"
+    echo "+------------------------------------------+"
+    echo
+}
+
+die() {
+    echo
+    echo "  [ERRO] $1" >&2
+    if [ -s "$LOG" ]; then
+        echo "  Ultimas linhas do log ($LOG):" >&2
+        tail -n 15 "$LOG" >&2
+    fi
+    exit 1
+}
+
+# step "mensagem" comando...  (a saida vai para o log)
+step() {
+    msg="$1"; shift
+    printf '  [ .. ] %s' "$msg"
+    if "$@" >>"$LOG" 2>&1; then
+        printf '\r  [ OK ] %s\n' "$msg"
+    else
+        printf '\r  [FAIL] %s\n' "$msg"
+        return 1
     fi
 }
 
-# ---------- gerenciador de pacotes ----------
-detect_pm() {
-    for pm in pacman apt-get dnf emerge; do
-        if command -v "$pm" >/dev/null 2>&1; then
-            PM="$pm"
-            return
-        fi
-    done
+ask() {
+    printf '\n  Escolha: '
+    read -r answer || exit 1
 }
 
-choose_pm() {
-    echo "Nao consegui detectar o gerenciador de pacotes."
-    while [ -z "$PM" ]; do
-        echo "  1) pacman   2) apt   3) dnf   4) emerge   5) nenhum (usar rustup.rs)"
-        printf "Escolha [1-5]: "
-        read -r answer || exit 1
-        case "$answer" in
-            1) PM="pacman" ;;
-            2) PM="apt-get" ;;
-            3) PM="dnf" ;;
-            4) PM="emerge" ;;
-            5) PM="none" ;;
-            *) echo "Opcao invalida." ;;
-        esac
+has() { command -v "$1" >/dev/null 2>&1; }
+
+load_cargo_env() {
+    # shellcheck disable=SC1091
+    [ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
+    return 0
+}
+
+# ---------- sistema ----------
+detect_system() {
+    case "${PREFIX:-}" in *com.termux*) TERMUX=1 ;; esac
+    [ -n "${TERMUX_VERSION:-}" ] && TERMUX=1
+
+    if [ "$TERMUX" -eq 1 ]; then
+        PM="pkg"
+        ROOT="$PREFIX"
+        return
+    fi
+
+    ROOT="/usr/local"
+    [ "$(id -u)" -ne 0 ] && SUDO="sudo"
+
+    if [ "$(uname -s)" = "Darwin" ]; then
+        MAC=1
+        # o brew pode estar fora do PATH no Apple Silicon
+        [ -x /opt/homebrew/bin/brew ] && PATH="$PATH:/opt/homebrew/bin"
+        if has brew; then PM="brew"; else PM="macos"; fi
+        return
+    fi
+    for pm in pacman apt-get dnf emerge; do
+        if has "$pm"; then PM="$pm"; return; fi
     done
+    die "Nenhum gerenciador suportado (pacman, apt, dnf, emerge)."
 }
 
 pm_install() {
     case "$PM" in
+        brew)    brew install "$@" ;;   # brew nao aceita sudo
+        macos)   return 1 ;;
+        pkg)     pkg install -y "$@" ;;
         pacman)  $SUDO pacman -S --needed --noconfirm "$@" ;;
         apt-get) $SUDO apt-get update && $SUDO apt-get install -y "$@" ;;
         dnf)     $SUDO dnf install -y "$@" ;;
         emerge)  $SUDO emerge --noreplace "$@" ;;
-        *)       return 1 ;;
     esac
 }
 
 pkg_for() {
     case "$PM:$1" in
-        pacman:rustup)    echo "rustup" ;;
-        pacman:cargo)     echo "rust" ;;
-        pacman:build)     echo "base-devel" ;;
-        apt-get:rustup)   echo "rustup" ;;
-        apt-get:cargo)    echo "cargo" ;;
-        apt-get:build)    echo "build-essential" ;;
-        dnf:rustup)       echo "rustup" ;;
-        dnf:cargo)        echo "cargo" ;;
-        dnf:build)        echo "gcc make" ;;
-        emerge:rustup)    echo "dev-util/rustup" ;;
-        emerge:cargo)     echo "dev-lang/rust-bin" ;;
-        emerge:build)     echo "" ;;
-        *)                echo "" ;;
+        emerge:git)   echo "dev-vcs/git" ;;
+        *:git)        echo "git" ;;
+        pkg:cargo)    echo "rust" ;;
+        pacman:cargo) echo "rust" ;;
+        emerge:cargo) echo "dev-lang/rust-bin" ;;
+        *:cargo)      echo "cargo" ;;
+        emerge:rustup) echo "dev-util/rustup" ;;
+        *:rustup)     echo "rustup" ;;
+        pkg:build)    echo "clang make" ;;
+        pacman:build) echo "base-devel" ;;
+        apt-get:build) echo "build-essential" ;;
+        dnf:build)    echo "gcc make" ;;
     esac
 }
 
-# ---------- instaladores ----------
-install_build_tools() {
-    pkgs="$(pkg_for build)"
-    [ -z "$pkgs" ] && return 0
-    echo "Instalando ferramentas de compilacao ($pkgs)..."
-    # shellcheck disable=SC2086
-    pm_install $pkgs
-}
-
-install_rustup() {
-    echo "Instalando rustup..."
-    pkgs="$(pkg_for rustup)"
-    # shellcheck disable=SC2086
-    if [ -n "$pkgs" ] && pm_install $pkgs; then
-        if command -v rustup-init >/dev/null 2>&1 && [ ! -d "$HOME/.cargo/bin" ]; then
-            rustup-init -y
-        fi
-        load_cargo_env
-        rustup default stable
-    else
-        echo "Usando o instalador oficial (rustup.rs)..."
-        if ! command -v curl >/dev/null 2>&1; then
-            echo "Erro: curl nao encontrado, instale-o e rode de novo." >&2
-            exit 1
-        fi
-        curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y
-        load_cargo_env
-    fi
-}
-
-install_cargo() {
-    echo "Instalando cargo..."
-    pkgs="$(pkg_for cargo)"
-    # shellcheck disable=SC2086
-    if [ -z "$pkgs" ] || ! pm_install $pkgs; then
-        echo "Erro: nao foi possivel instalar o cargo pelo gerenciador de pacotes." >&2
-        echo "Rode de novo e escolha a opcao do rustup." >&2
-        exit 1
-    fi
-}
-
-ask_what_to_install() {
-    echo "Cargo nao encontrado. O que voce quer instalar?"
+# ---------- menu ----------
+menu() {
     while :; do
-        echo "  1) rustup  (gerenciador do Rust; ja instala o toolchain stable com cargo)"
-        echo "  2) cargo   (pacote do seu gerenciador de pacotes)"
-        echo "  3) tudo    (rustup + cargo + ferramentas de compilacao)"
-        printf "Escolha [1-3]: "
-        read -r choice || exit 1
-        case "$choice" in
-            1|2|3) return ;;
-            *) echo "Opcao invalida: voce precisa escolher pelo menos uma." ;;
+        header
+        echo "  Sistema: $PM"
+        echo
+        echo "  O que voce quer instalar?"
+        echo "  [x] git (obrigatorio)"
+        echo
+        echo "  1) git + cargo"
+        if [ "$TERMUX" -eq 1 ]; then
+            echo "  -) git + rustup (indisponivel no Termux)"
+        else
+            echo "  2) git + rustup"
+        fi
+        echo "  0) Sair"
+        ask
+        case "$answer" in
+            1) RUST="cargo"; return ;;
+            2) if [ "$TERMUX" -eq 0 ]; then RUST="rustup"; return; fi ;;
+            0) exit 0 ;;
         esac
     done
 }
 
-# ---------- dependencias ----------
-load_cargo_env
+# ---------- instalacao ----------
+# no macOS o compilador e o linker vem das Command Line Tools
+install_clt() {
+    xcode-select -p >/dev/null 2>&1 && return
+    echo "  Instalando as Command Line Tools da Apple..."
+    xcode-select --install >>"$LOG" 2>&1
+    printf '  Conclua a janela que abriu e aperte Enter. '
+    read -r _ || exit 1
+    xcode-select -p >/dev/null 2>&1 || die "Command Line Tools nao instaladas."
+}
 
-if ! command -v cargo >/dev/null 2>&1; then
-    detect_pm
-    [ -z "$PM" ] && choose_pm
-    echo "Gerenciador de pacotes: $PM"
-
-    choice=""
-    ask_what_to_install
-
-    case "$choice" in
-        1) install_rustup ;;
-        2) install_cargo ;;
-        3) install_build_tools; install_rustup ;;
-    esac
-
-    if ! command -v cc >/dev/null 2>&1; then
-        install_build_tools || echo "Aviso: instale um compilador C (gcc) manualmente."
+install_git() {
+    if [ "$PM" = "macos" ]; then
+        has git || die "git nao encontrado."
+        echo "  [ OK ] git (Command Line Tools)"
+        return
     fi
-fi
+    # shellcheck disable=SC2046
+    step "Instalando git" pm_install $(pkg_for git) && return
+    has git || die "Nao foi possivel instalar o git."
+    echo "         git ja existe, continuando."
+}
 
-load_cargo_env
-if ! command -v cargo >/dev/null 2>&1; then
-    echo "Erro: cargo continua indisponivel. Abra um novo terminal e rode de novo." >&2
-    exit 1
-fi
+install_cargo() {
+    if [ "$PM" = "macos" ]; then
+        load_cargo_env
+        has cargo && return
+        step "Instalando cargo (rustup.rs, perfil minimo)" rustup_from_web --profile minimal ||
+            die "Nao foi possivel instalar o cargo."
+        load_cargo_env
+        return
+    fi
+    # shellcheck disable=SC2046
+    step "Instalando cargo" pm_install $(pkg_for cargo) && return
+    has cargo || die "Nao foi possivel instalar o cargo."
+    echo "         cargo ja existe, continuando."
+}
 
-$SUDO rm -f "$BIN_PATH"
+rustup_from_web() {
+    has curl || pm_install curl || return 1
+    curl --proto '=https' --tlsv1.2 -sSfL https://sh.rustup.rs -o "$LOG.rustup" || return 1
+    RUSTUP_INIT_SKIP_PATH_CHECK=yes sh "$LOG.rustup" -y "$@"
+}
 
-# ---------- build e link ----------
-echo "[1/2] Compilando ArtexExplorerCLI em modo release..."
-(cd "$REPO_DIR" && cargo build --release)
+install_rustup() {
+    load_cargo_env
+    if ! has rustup; then
+        if [ "$MAC" -eq 0 ]; then
+            # shellcheck disable=SC2046
+            step "Instalando rustup" pm_install $(pkg_for rustup) ||
+                echo "         pacote indisponivel, usando rustup.rs."
+        fi
+        if ! has rustup && has rustup-init; then
+            step "Iniciando rustup" rustup-init -y
+        fi
+        load_cargo_env
+        if ! has rustup; then
+            step "Baixando rustup (rustup.rs)" rustup_from_web || die "Falha ao instalar o rustup."
+            load_cargo_env
+        fi
+    fi
+    step "Configurando toolchain stable" rustup default stable || die "Falha no 'rustup default stable'."
+}
 
-if [ ! -f "$BIN_PATH" ]; then
-    echo "Erro: binario nao encontrado em $BIN_PATH" >&2
-    exit 1
-fi
+# ---------- projeto ----------
+find_project() {
+    for name in ArtexExplorer ArtexExplorerCli ArtexExplorerCLI; do
+        if [ -f "$HOME/$name/Cargo.toml" ]; then
+            PROJECT="$HOME/$name"
+            step "Atualizando $PROJECT" git -C "$PROJECT" pull --ff-only ||
+                echo "         git pull falhou, usando a copia local."
+            return
+        fi
+    done
+    PROJECT="$HOME/ArtexExplorer"
+    step "Clonando em $PROJECT" git clone "$REPO_URL" "$PROJECT" || die "Falha no git clone."
+}
 
-chmod +x "$BIN_PATH"
+build_and_install() {
+    cd "$PROJECT" || die "Nao consegui entrar em $PROJECT"
+    step "Baixando dependencias" cargo fetch || die "Falha no cargo fetch."
+    echo
+    echo "  Compilando e instalando em $ROOT/bin ..."
+    echo
 
-echo "[2/2] Criando link simbolico em $LINK_PATH..."
-$SUDO ln -sf "$BIN_PATH" "$LINK_PATH"
+    if [ -z "$SUDO" ]; then
+        cargo install --path . --root "$ROOT" --locked --force || die "Falha no cargo install."
+    else
+        # compila numa pasta temporaria para nao deixar arquivos do root no projeto
+        sudo -v || die "Sem permissao de root."
+        tmp="$(mktemp -d /var/tmp/artex.XXXXXX)" || die "Falha ao criar pasta temporaria."
+        status=0
+        sudo env "PATH=$PATH" \
+            "CARGO_HOME=${CARGO_HOME:-$HOME/.cargo}" \
+            "RUSTUP_HOME=${RUSTUP_HOME:-$HOME/.rustup}" \
+            "CARGO_TARGET_DIR=$tmp" \
+            "$(command -v cargo)" install --path . --root "$ROOT" --locked --offline --force || status=1
+        sudo rm -rf "$tmp"
+        [ "$status" -eq 0 ] || die "Falha no cargo install."
+    fi
 
-echo "Instalacao concluida! Execute: ArtexExplorer"
-if [ -f "$HOME/.cargo/env" ]; then
-    echo "Dica: se o cargo nao for reconhecido em novos terminais, abra um novo terminal ou rode: . \"\$HOME/.cargo/env\""
-fi
+    BIN="$ROOT/bin/ArtexExplorer"
+    [ -x "$BIN" ] || die "Binario nao encontrado em $BIN"
+    # remove o binario com o nome antigo
+    $SUDO rm -f "$ROOT/bin/ArtexExplorerCLI"
+}
+
+finish_menu() {
+    header
+    echo "  Installation successful!"
+    echo
+    echo "  1) Open ArtexExplorer"
+    echo "  2) Close Installer"
+    while :; do
+        ask
+        case "$answer" in
+            1) cd "$HOME" && exec "$BIN" ;;
+            2) exit 0 ;;
+        esac
+    done
+}
+
+# tudo dentro de main: o git pull pode alterar este arquivo durante a execucao
+main() {
+    set -u
+    if [ -n "${SUDO_USER:-}" ]; then
+        die "Rode sem sudo (sh install.sh). A senha sera pedida quando precisar."
+    fi
+    # via "curl | sh" a entrada padrao e o proprio script: le as respostas do terminal
+    if [ ! -t 0 ]; then
+        exec </dev/tty || die "Sem terminal para o menu."
+    fi
+    : >"$LOG"
+    detect_system
+    menu
+    header
+    [ "$MAC" -eq 1 ] && install_clt
+    [ -n "$SUDO" ] && { sudo -v || die "Sem permissao de root."; }
+    install_git
+    if [ "$RUST" = "cargo" ]; then install_cargo; else install_rustup; fi
+    load_cargo_env
+    if ! has cc; then
+        # shellcheck disable=SC2046
+        step "Instalando compilador C" pm_install $(pkg_for build) || die "Instale o gcc/clang manualmente."
+    fi
+    has cargo || die "cargo indisponivel. Abra um novo terminal e rode de novo."
+    find_project
+    build_and_install
+    finish_menu
+}
+
+main "$@"; exit

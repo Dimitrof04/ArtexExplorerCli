@@ -197,6 +197,18 @@ install_rustup() {
     step "Configurando toolchain stable" rustup default stable || die "Falha no 'rustup default stable'."
 }
 
+# opcional: se falhar, a instalacao continua
+install_cava() {
+    [ "$CAVA" -eq 1 ] || return 0
+    case "$PM" in
+        emerge) pkg="media-sound/cava" ;;
+        macos)  echo "  Aviso: cava no macOS precisa do Homebrew (brew install cava)."; return 0 ;;
+        *)      pkg="cava" ;;
+    esac
+    step "Instalando cava (opcional)" pm_install "$pkg" ||
+        echo "         nao foi possivel instalar o cava, continuando."
+}
+
 # ---------- projeto ----------
 find_project() {
     for name in ArtexExplorer ArtexExplorerCli ArtexExplorerCLI; do
@@ -268,6 +280,9 @@ main() {
     : >"$LOG"
     detect_system
     menu
+    printf '\n  Instalar o cava (visualizador de audio, opcional)? [S/n] '
+    read -r answer || exit 1
+    case "$answer" in [sSyY]*|"") CAVA=1 ;; *) CAVA=0 ;; esac
     header
     [ "$MAC" -eq 1 ] && install_clt
     [ -n "$SUDO" ] && { sudo -v || die "Sem permissao de root."; }
@@ -279,6 +294,7 @@ main() {
         step "Instalando compilador C" pm_install $(pkg_for build) || die "Instale o gcc/clang manualmente."
     fi
     has cargo || die "cargo indisponivel. Abra um novo terminal e rode de novo."
+    install_cava
     find_project
     build_and_install
     finish_menu

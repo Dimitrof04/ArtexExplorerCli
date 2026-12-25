@@ -189,15 +189,17 @@ ArtexExplorer /path/to/directory
 | **selected** | `Intens` | The `i (index)` of the file |
 | **total** | `Intens` | The total number of files in the folder |
 | **Dname** | `Intens` | The name of the Directory |
-| **Intens** | `Intens` | The number of subfolders and files |
 | **Fname** | `Intens` | The name of the file |
 | **date** | `Intens` | The date of a file |
+| **index** | `Intens` | The index the file (s)
 | **%%** | `Intens` | The percentage that the file/subfolder occupies in the folder |
 | **bar** | `Intens` | The bar shows, through its size, how much space that file/subfolder occupies |
 | **size** | `Intens` | The size of the folder or file |
 | **type** | `Intens` | Is a folder or a File |
 | **path** | `Intens` | The path to the folder |
 | --- | **Misc** | Misc Flags |
+| **OS** | `Misc` | Your **OS(Operating System)** |
+| **PType** | `Misc` | Your **Processor type** |
 | **username** | `Misc` | Your **username** |
 | **version** | `Misc` | The **version** of Artex Explorer |
 | **dps** | `Misc` | Shows how many `dps (drawings per second)` are being generated |
@@ -214,6 +216,13 @@ ArtexExplorer /path/to/directory
 | **path** | `Disk` | The path to the `partition` |
 | **label** | `Disk` | The name of the `partition` |
 
+## Complaxe Flags
+| Flag | Category | Default / Example | Value |
+| --- | --- | --- | ---|
+| **Cava** | `Misc` | "{$cava=8}" | `int` |
+| **Intens** | `Intens` | {$Intens + Intens} | `string` |
+
+#### ! For the cava tag to work you need to have [Cava](https://github.com/karlstav/cava) installed
 ## Location files
 ### Config File
 #### - **Linux/Termux:** `~/.config/ArtexExplorer/Config.ini`

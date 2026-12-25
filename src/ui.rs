@@ -1,8 +1,12 @@
 //! Desenho da tela.
 
+use std::collections::HashMap;
 use std::env;
 use std::fs;
-use std::io::{self, Write};
+use std::io::{self, BufRead, BufReader, Write};
+use std::process::{Command, Stdio};
+use std::sync::{Arc, Mutex, OnceLock};
+use std::thread;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use crossterm::{
@@ -139,7 +143,146 @@ fn parse_color(raw: Option<&str>) -> Option<Color> {
     Some(Color::Rgb { r, g, b })
 }
 
+// ---------------------------------------------------------------------------
+// {OS} e {PType}
+// ---------------------------------------------------------------------------
+
+/// Nome do sistema. No Linux vem do os-release (ex.: "Arch Linux").
+fn os_name() -> &'static str {
+    static NAME: OnceLock<String> = OnceLock::new();
+    NAME.get_or_init(|| {
+        let release = fs::read_to_string("/etc/os-release")
+            .or_else(|_| fs::read_to_string("/usr/lib/os-release"))
+            .unwrap_or_default();
+        release
+            .lines()
+            .find_map(|l| l.strip_prefix("NAME="))
+            .map(|v| v.trim().trim_matches(|c| c == '"' || c == '\'').to_string())
+            .filter(|v| !v.is_empty())
+            .unwrap_or_else(|| capitalize(env::consts::OS))
+    })
+}
+
+/// Arquitetura para a qual o programa foi compilado (ex.: "X86_64").
+fn cpu_type() -> String {
+    capitalize(env::consts::ARCH)
+}
+
+fn capitalize(s: &str) -> String {
+    let mut c = s.chars();
+    c.next()
+        .map(|f| f.to_uppercase().chain(c).collect())
+        .unwrap_or_default()
+}
+
+// ---------------------------------------------------------------------------
+// {$cava=N}: barras que se mexem com o som (usa o programa `cava`)
+// ---------------------------------------------------------------------------
+
+const CAVA_LEVELS: [char; 8] = ['▁', '▂', '▃', '▄', '▅', '▆', '▇', '█'];
+const CAVA_MAX_BARS: usize = 64;
+
+type CavaFrame = Arc<Mutex<Vec<u8>>>;
+
+/// Inicia um `cava` em segundo plano que atualiza o quadro retornado.
+/// Se o `cava` não existir, o quadro fica zerado.
+fn start_cava(bars: usize) -> CavaFrame {
+    let frame: CavaFrame = Arc::new(Mutex::new(vec![0; bars]));
+    let conf = env::temp_dir().join(format!(
+        "explorer-cava-{}-{}.conf",
+        std::process::id(),
+        bars
+    ));
+    let text = format!(
+        "[general]\nbars = {bars}\nframerate = 30\n\n\
+         [output]\nmethod = raw\nraw_target = /dev/stdout\ndata_format = ascii\n\
+         ascii_max_range = 7\nchannels = mono\n"
+    );
+    if fs::write(&conf, text).is_err() {
+        return frame;
+    }
+    let child = Command::new("cava")
+        .arg("-p")
+        .arg(&conf)
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn();
+    let Ok(mut child) = child else {
+        return frame;
+    };
+    let Some(stdout) = child.stdout.take() else {
+        return frame;
+    };
+    let shared = Arc::clone(&frame);
+    thread::spawn(move || {
+        // cada linha é um quadro: "0;3;7;...;"
+        for line in BufReader::new(stdout).lines().map_while(Result::ok) {
+            let values: Vec<u8> = line.split(';').filter_map(|v| v.parse().ok()).collect();
+            if let Ok(mut f) = shared.lock() {
+                *f = values;
+            }
+        }
+        let _ = child.wait();
+        if let Ok(mut f) = shared.lock() {
+            f.clear();
+        }
+    });
+    frame
+}
+
+/// Texto com exatamente `bars` colunas. Cada quantidade tem seu próprio `cava`.
+fn cava_bars(bars: usize) -> String {
+    static RUNNING: OnceLock<Mutex<HashMap<usize, CavaFrame>>> = OnceLock::new();
+    let frame = {
+        let Ok(mut map) = RUNNING.get_or_init(Default::default).lock() else {
+            return String::new();
+        };
+        Arc::clone(map.entry(bars).or_insert_with(|| start_cava(bars)))
+    };
+    let values = frame.lock().map(|f| f.clone()).unwrap_or_default();
+    (0..bars)
+        .map(|i| CAVA_LEVELS[usize::from(values.get(i).copied().unwrap_or(0).min(7))])
+        .collect()
+}
+
+/// Troca {OS}, {PType} e {$cava=N}. Vale para as barras e para a lista.
+fn expand_system(template: &str) -> String {
+    let mut text = template
+        .replace("{OS}", os_name())
+        .replace("{PType}", &cpu_type());
+    let mut from = 0;
+    while let Some(pos) = text[from..].find("{$cava=") {
+        let open = from + pos;
+        let Some(len) = text[open..].find('}') else {
+            break;
+        };
+        let close = open + len;
+        match text[open + 7..close].trim().parse::<usize>() {
+            Ok(n) if (1..=CAVA_MAX_BARS).contains(&n) => {
+                let bars = cava_bars(n);
+                text.replace_range(open..=close, &bars);
+                from = open + bars.len();
+            }
+            // número inválido: mantém o texto como escrito
+            _ => from = close + 1,
+        }
+    }
+    text
+}
+
+/// `true` se a tela tem `{$cava=N}` e precisa ser redesenhada sem esperar tecla.
+// pub fn uses_cava(cfg: &Config) -> bool {
+//     ["TopBar", "BottomBar"]
+//         .iter()
+//         .flat_map(|s| ["Left", "Center", "Right"].map(|k| cfg.getconfig(s, k)))
+//         .chain([cfg.getconfig("File", "format")])
+//         .flatten()
+//         .any(|t| t.contains("{$cava="))
+// }
+
 struct BarContext {
+    index: String,
     selected: String,
     total: String,
     dname: String,
@@ -156,6 +299,7 @@ struct BarContext {
     monthy: String,
     year: String,
     intens: String,
+    count: String,
 }
 
 impl BarContext {
@@ -188,6 +332,13 @@ impl BarContext {
             Some(_) => lang::t("ui.type.file").into(),
             None => String::new(),
         };
+        let (intens, count) = match selected {
+            Some(e) if e.is_dir && !e.is_parent => match e.items {
+                Some(n) => (lang::tf("ui.items", &[&n]), n.to_string()),
+                None => ("-".into(), "-".into()),
+            },
+            _ => Default::default(),
+        };
         let (date, time) = system_date_time();
         let mut ymd = date.split('-');
         let year = ymd.next().unwrap_or_default().to_string();
@@ -198,6 +349,7 @@ impl BarContext {
             .unwrap_or_default();
 
         Self {
+            index: app.selected.to_string(),
             selected: pos.to_string(),
             total: total.to_string(),
             dname,
@@ -212,7 +364,8 @@ impl BarContext {
             day,
             monthy,
             year,
-            intens: env!("CARGO_PKG_VERSION").to_string(),
+            intens,
+            count,
             dps: app.dps.to_string(),
         }
     }
@@ -224,7 +377,8 @@ impl BarContext {
             t.next().unwrap_or(""),
             t.next().unwrap_or(""),
         );
-        template
+        expand_count(&expand_system(template), &self.count)
+            .replace("{index}", &self.index)
             .replace("{selected}", &self.selected)
             .replace("{min}", &self.selected)
             .replace("{total}", &self.total)
@@ -479,11 +633,14 @@ fn entry_date_time(e: &Entry, offset: i64) -> (String, String) {
 
 /// Valores de uma linha da lista, já como texto.
 struct RowValues {
+    index: String,
     name: String,
     kind: String,
     hidden: String,
     size: String,
     items: String,
+    /// Só o número de itens, para `{$Intens + texto}`.
+    count: String,
     date: String,
     time: String,
     percent: String,
@@ -500,11 +657,55 @@ enum RowSeg<'a> {
     Lit(String),
     /// Valor + largura fixa da coluna (`None` = coluna flexível, usada pelo nome).
     Tag(&'a str, Option<usize>),
+    /// `{$Intens + texto}`: valor já montado + largura da coluna.
+    Owned(String, usize),
 }
 
-/// Resolve uma tag de linha. Tags: fname, type, hidden, size, intens, date, hh, mn, ss, dd, mm, yy, %%, bar.
+/// `$Intens` -> "30"; `$Intens + presents` -> "30 presents". Sem número, fica vazio.
+/// Devolve o texto e a largura da coluna.
+fn count_tag(tag: &str, count: &str) -> Option<(String, usize)> {
+    let (var, word) = match tag.split_once('+') {
+        Some((var, word)) => (var.trim(), word.trim()),
+        None => (tag.trim(), ""),
+    };
+    if var != "$Intens" {
+        return None;
+    }
+    let text = if count.is_empty() || word.is_empty() {
+        count.to_string()
+    } else {
+        format!("{count} {word}")
+    };
+    // 5 dígitos, mais espaço e palavra se houver
+    let extra = if word.is_empty() { 0 } else { 1 + word.chars().count() };
+    Some((text, 5 + extra))
+}
+
+/// Troca `{$Intens}` e `{$Intens + texto}` nas barras.
+fn expand_count(template: &str, count: &str) -> String {
+    let mut text = template.to_string();
+    let mut from = 0;
+    while let Some(pos) = text[from..].find("{$Intens") {
+        let open = from + pos;
+        let Some(len) = text[open..].find('}') else {
+            break;
+        };
+        let close = open + len;
+        match count_tag(&text[open + 1..close], count) {
+            Some((value, _)) => {
+                text.replace_range(open..=close, &value);
+                from = open + value.len();
+            }
+            None => from = close + 1,
+        }
+    }
+    text
+}
+
+/// Resolve uma tag de linha. Tags: index, fname, type, hidden, size, intens, date, hh, mn, ss, dd, mm, yy, %%, bar.
 fn row_tag<'a>(tag: &str, v: &'a RowValues) -> Option<(&'a str, Option<usize>)> {
     Some(match tag {
+        "index" => (v.index.as_str(), Some(v.index.chars().count())),
         "Fname" => (v.name.as_str(), None),
         "type" => (v.kind.as_str(), Some(8)),
         "hidden" => (v.hidden.as_str(), Some(8)),
@@ -564,6 +765,14 @@ fn render_row(fmt: &str, v: &RowValues, total: usize) -> String {
             break;
         };
         let name = &after[..close];
+        if let Some((text, width)) = count_tag(name, &v.count) {
+            if !lit.is_empty() {
+                segs.push(RowSeg::Lit(std::mem::take(&mut lit)));
+            }
+            segs.push(RowSeg::Owned(text, width));
+            rest = &after[close + 1..];
+            continue;
+        }
         match row_tag(name, v) {
             Some((val, width)) => {
                 if !lit.is_empty() {
@@ -592,6 +801,7 @@ fn render_row(fmt: &str, v: &RowValues, total: usize) -> String {
             RowSeg::Lit(t) => fixed += t.chars().count(),
             RowSeg::Tag(_, Some(w)) => fixed += *w,
             RowSeg::Tag(_, None) => flex += 1,
+            RowSeg::Owned(_, w) => fixed += *w,
         }
     }
     let flex_w = (total.saturating_sub(fixed) / flex.max(1)).max(8);
@@ -602,6 +812,7 @@ fn render_row(fmt: &str, v: &RowValues, total: usize) -> String {
             RowSeg::Lit(t) => body.push_str(t),
             RowSeg::Tag(val, Some(w)) => body.push_str(&fit(val, *w)),
             RowSeg::Tag(val, None) => body.push_str(&fit(val, flex_w)),
+            RowSeg::Owned(val, w) => body.push_str(&fit(val, *w)),
         }
     }
     fit(&body, total)
@@ -624,6 +835,11 @@ fn list_rows(app: &App, visible: usize, w: usize, theme: &UiTheme) -> Vec<(Strin
     } else {
         0.0
     };
+
+    // {OS}, {PType} e {$cava=N} são iguais em todas as linhas
+    let format = expand_system(&theme.file_format);
+    // largura do {index}: a do maior índice, para alinhar
+    let index_w = app.entries.len().saturating_sub(1).to_string().len();
 
     let mut v = Vec::new();
     for row in 0..visible {
@@ -651,6 +867,11 @@ fn list_rows(app: &App, visible: usize, w: usize, theme: &UiTheme) -> Vec<(Strin
             (true, None) => "-".into(),
             _ => String::new(),
         };
+        let count = match (e.is_dir && !e.is_parent, e.items) {
+            (true, Some(n)) => n.to_string(),
+            (true, None) => "-".into(),
+            _ => String::new(),
+        };
         let (date, time) = if needs_date {
             entry_date_time(e, offset)
         } else {
@@ -664,6 +885,7 @@ fn list_rows(app: &App, visible: usize, w: usize, theme: &UiTheme) -> Vec<(Strin
         };
 
         let vals = RowValues {
+            index: format!("{idx:>index_w$}"),
             name: display_name(e),
             kind: if e.is_dir {
                 lang::t("ui.type.folder")
@@ -679,6 +901,7 @@ fn list_rows(app: &App, visible: usize, w: usize, theme: &UiTheme) -> Vec<(Strin
             .into(),
             size,
             items,
+            count,
             date,
             time,
             percent: pct.map(fmt_percent).unwrap_or_default(),
@@ -688,7 +911,7 @@ fn list_rows(app: &App, visible: usize, w: usize, theme: &UiTheme) -> Vec<(Strin
             "| {}{} {} |",
             cur,
             mark,
-            render_row(&theme.file_format, &vals, total)
+            render_row(&format, &vals, total)
         );
         v.push((line, idx == app.selected));
     }

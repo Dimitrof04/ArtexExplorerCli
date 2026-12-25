@@ -58,6 +58,12 @@ if not defined HAS_CURL goto :menu_method
 set "METHOD=curl"
 
 :install
+echo.
+set "CAVA="
+choice /c SN /n /m "  Instalar o cava (visualizador de audio, opcional)? [S/N] "
+if errorlevel 2 goto :install_start
+set "CAVA=1"
+:install_start
 call :header
 echo   [ .. ] Instalando git...
 call :git_%METHOD%
@@ -75,6 +81,12 @@ if errorlevel 1 goto :fail_rust
 echo   [ OK ] %RUST%
 
 call :build_tools
+
+if not defined CAVA goto :project
+echo   [ .. ] Instalando cava (opcional)...
+call :cava_%METHOD%
+if errorlevel 1 echo   Aviso: nao foi possivel instalar o cava, continuando.
+:project
 
 rem ---------- projeto ----------
 set "PROJECT="
@@ -191,6 +203,19 @@ curl.exe -fL --progress-bar -o "%TEMP%\vs_BuildTools.exe" https://aka.ms/vs/17/r
 if errorlevel 1 exit /b 1
 "%TEMP%\vs_BuildTools.exe" %VS_ARGS%
 exit /b 0
+
+rem um cava ja instalado faz o winget retornar erro, por isso o "list"
+:cava_winget
+winget list --id karlstav.cava -e >nul 2>&1
+if not errorlevel 1 exit /b 0
+winget install --id karlstav.cava -e --accept-package-agreements --accept-source-agreements >>"%LOG%" 2>&1
+exit /b %errorlevel%
+
+:cava_curl
+curl.exe -fL --progress-bar -o "%TEMP%\cava.msi" https://github.com/karlstav/cava/releases/latest/download/cava_win_x64_install.msi
+if errorlevel 1 exit /b 1
+msiexec /i "%TEMP%\cava.msi" /passive /norestart
+exit /b %errorlevel%
 
 rem ================= erros =================
 :no_tools

@@ -155,7 +155,7 @@ ArtexExplorer /path/to/directory
 | **ClosePath** | `int` | 0 | 
 | **BarFill** | `char` | █ |
 | **BarEmpty** | `char` | ░ |
-| **TerminalTransparancy** | `int` | 1 sudo|
+| **TerminalTransparancy** | `int` | 1 |
 
 ### Top / Bottom Bar / Disk
 
@@ -170,6 +170,7 @@ ArtexExplorer /path/to/directory
 | **Center** | `string` | ``# (comment)`` |
 | **Right** | `string` | "{version}" |
 | --- | --- | --- |
+| **File** | `string` | "{Fname} {type} {size} {date} {Intens} {bar}{%%}" |
 | **Disk** | `string` | "{path} {label} {free}/{total}" |
 ### Normal / Selected
 
@@ -197,29 +198,31 @@ ArtexExplorer /path/to/directory
 | **type** | `Intens` | Is a folder or a File |
 | **path** | `Intens` | The path to the folder |
 | --- | **Misc** | Misc Flags |
-| **username** | `Misc` | Your username |
-| **version** | `Misc` | The version of Artex Explorer |
-| **dps** | `Misc` | Shows how many drawings per second are being generated |
+| **username** | `Misc` | Your **username** |
+| **version** | `Misc` | The **version** of Artex Explorer |
+| **dps** | `Misc` | Shows how many `dps (drawings per second)` are being generated |
 | --- | **Time** | Time Flags |
-| **hh** | `Time` | The current hour |
-| **mn** | `Time` | The current minutes |
-| **ss** | `Time` | The current seconds |
-| **dd** | `Time` | The current day |
-| **mm** | `Time` | The current month |
-| **yy** | `Time` | The current year |
+| **hh** | `Time` | The current **hour** |
+| **mn** | `Time` | The current **minutes** |
+| **ss** | `Time` | The current **seconds** |
+| **dd** | `Time` | The current **day** |
+| **mm** | `Time` | The current **month** |
+| **yy** | `Time` | The current **year** |
 | --- | **Disk** | Disk Flags `Use only in the partition menu` |
 | **free** | `Disk` | Available space |
 | **total** | `Disk` | Total storage capacity |
-| **path** | `Disk` | The path to the partition |
-| **label** | `Disk` | The name of the partition |
+| **path** | `Disk` | The path to the `partition` |
+| **label** | `Disk` | The name of the `partition` |
 
 ## Location files
 ### Config File
 #### - **Linux/Termux:** `~/.config/ArtexExplorer/Config.ini`
 #### - **Windows:** `%LOCALAPPDATA%\ArtexExplorer\Config.ini`
+#### - **macOS:** `~/Library/Application Support/ArtexExplorer/Config.ini`
 ### Fan Languages
-#### **Linux/Termux:** `~/.config/ArtexExplorer/Fan_Languages/`
+#### - **Linux/Termux:** `~/.config/ArtexExplorer/Fan_Languages/`
 #### - **Windows:** `%LOCALAPPDATA%\ArtexExplorer\Fan_Languages\`
+#### - **macOS:** `~/Library/Application Support/ArtexExplorer/Fan_Languages/`
  
 # Alerts
 

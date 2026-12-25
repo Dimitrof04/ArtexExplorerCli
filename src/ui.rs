@@ -32,7 +32,7 @@ use crate::{
 };
 
 /// Formato usado quando `[File] format` não existe no Config.ini (igual ao layout antigo).
-const DEFAULT_FILE_FORMAT: &str = "{Fname} {type} {hidden} {size} {Intens}";
+const DEFAULT_FILE_FORMAT: &str = "{Fname} <R> {type} {size} {date} {$Intens + Intens} {bar}{%%}";
 
 struct UiTheme {
     corner: char,
@@ -272,14 +272,14 @@ fn expand_system(template: &str) -> String {
 }
 
 /// `true` se a tela tem `{$cava=N}` e precisa ser redesenhada sem esperar tecla.
-// pub fn uses_cava(cfg: &Config) -> bool {
-//     ["TopBar", "BottomBar"]
-//         .iter()
-//         .flat_map(|s| ["Left", "Center", "Right"].map(|k| cfg.getconfig(s, k)))
-//         .chain([cfg.getconfig("File", "format")])
-//         .flatten()
-//         .any(|t| t.contains("{$cava="))
-// }
+pub fn uses_cava(cfg: &Config) -> bool {
+    ["TopBar", "BottomBar"]
+        .iter()
+        .flat_map(|s| ["Left", "Center", "Right"].map(|k| cfg.getconfig(s, k)))
+        .chain([cfg.getconfig("File", "format")])
+        .flatten()
+        .any(|t| t.contains("{$cava="))
+}
 
 struct BarContext {
     index: String,
@@ -748,9 +748,76 @@ fn make_bar(pct: Option<f64>, width: usize, fill: char, empty: char) -> String {
         .collect()
 }
 
-/// Monta o miolo da linha com `total` colunas: cada tag ocupa uma coluna de largura
-/// fixa (alinhada entre as linhas) e `{Fname}` ocupa o espaço que sobrar.
+// ---------------------------------------------------------------------------
+// <L> <C> <R>: posição do texto (só nas linhas da lista)
+// ---------------------------------------------------------------------------
+
+/// Separa o formato em (esquerda, centro, direita). `<L>` não muda nada, pois o
+/// texto já começa na esquerda, mas um `<C>` depois de `<L>` ou `<R>` é erro.
+fn split_alignment(fmt: &str) -> Result<[String; 3], &'static str> {
+    let mut parts: [String; 3] = Default::default();
+    let mut current = 0;
+    let mut side_used = false;
+    let mut rest = fmt;
+    loop {
+        let next = ["<L>", "<C>", "<R>"]
+            .iter()
+            .filter_map(|m| rest.find(m).map(|pos| (pos, *m)))
+            .min_by_key(|(pos, _)| *pos);
+        let Some((pos, marker)) = next else {
+            parts[current].push_str(rest);
+            return Ok(parts);
+        };
+        parts[current].push_str(&rest[..pos]);
+        rest = &rest[pos + marker.len()..];
+        match marker {
+            "<C>" if side_used => {
+                return Err("[File] format: <C> cannot come after <L> or <R>");
+            }
+            "<C>" => current = 1,
+            "<R>" => current = 2,
+            _ => {}
+        }
+        side_used |= marker != "<C>";
+        // o espaço logo depois da marca não conta para o alinhamento
+        if marker != "<L>" {
+            rest = rest.trim_start();
+        }
+    }
+}
+
+/// Monta o miolo da linha com `total` colunas, respeitando `<L>`, `<C>` e `<R>`.
+/// Com erro no formato, as marcas são ignoradas (o erro aparece no status).
 fn render_row(fmt: &str, v: &RowValues, total: usize) -> String {
+    let [left, center, right] = split_alignment(fmt).unwrap_or_else(|_| {
+        let plain = fmt.replace("<L>", "").replace("<C>", "").replace("<R>", "");
+        [plain, String::new(), String::new()]
+    });
+    // centro e direita usam a largura natural; a esquerda preenche o que sobrar
+    let center = render_part(center.trim_end(), v, None);
+    let right = render_part(&right, v, None);
+    let center_w = center.chars().count();
+    let right_start = total.saturating_sub(right.chars().count());
+    let center_start = (total.saturating_sub(center_w) / 2).min(right_start.saturating_sub(center_w));
+    let limit = if center.is_empty() {
+        right_start
+    } else {
+        center_start
+    };
+
+    let mut body = render_part(&left, v, Some(limit));
+    if !center.is_empty() {
+        body = format!("{body:<center_start$}{center}");
+    }
+    if !right.is_empty() {
+        body = format!("{body:<right_start$}{right}");
+    }
+    fit(&body, total)
+}
+
+/// Monta um trecho: cada tag ocupa uma coluna de largura fixa (alinhada entre as
+/// linhas). Com `space`, `{Fname}` ocupa o que sobrar dele; sem, só o próprio nome.
+fn render_part(fmt: &str, v: &RowValues, space: Option<usize>) -> String {
     let mut segs: Vec<RowSeg<'_>> = Vec::new();
     let mut lit = String::new();
     let mut rest = fmt;
@@ -804,18 +871,21 @@ fn render_row(fmt: &str, v: &RowValues, total: usize) -> String {
             RowSeg::Owned(_, w) => fixed += *w,
         }
     }
-    let flex_w = (total.saturating_sub(fixed) / flex.max(1)).max(8);
+    let flex_w = space.map(|w| (w.saturating_sub(fixed) / flex.max(1)).max(8));
 
     let mut body = String::new();
     for s in &segs {
         match s {
             RowSeg::Lit(t) => body.push_str(t),
             RowSeg::Tag(val, Some(w)) => body.push_str(&fit(val, *w)),
-            RowSeg::Tag(val, None) => body.push_str(&fit(val, flex_w)),
+            RowSeg::Tag(val, None) => match flex_w {
+                Some(w) => body.push_str(&fit(val, w)),
+                None => body.push_str(val),
+            },
             RowSeg::Owned(val, w) => body.push_str(&fit(val, *w)),
         }
     }
-    fit(&body, total)
+    body
 }
 
 fn list_rows(app: &App, visible: usize, w: usize, theme: &UiTheme) -> Vec<(String, bool)> {
@@ -1032,12 +1102,15 @@ pub fn draw(app: &mut App, out: &mut impl Write) -> io::Result<()> {
     let status = match &app.mode {
         Mode::Input { prompt, buf, .. } => format!("{}{}_", prompt, buf),
         Mode::Confirm { text, .. } => lang::tf("ui.confirm", &[&text]),
-        _ => format!(
+        _ => match split_alignment(&theme.file_format) {
+            Err(error) => error.to_string(),
+            Ok(_) => format!(
             "{}: {}  {}",
             lang::t("ui.selected"),
             app.marked.len(),
             app.status
-        ),
+            ),
+        },
     };
     queue!(
         out,

@@ -65,28 +65,32 @@ TextColor = #8bff59
 Background = #ffffff
 TextColor = #b80808
 [File]
-format = "{Fname} Present {size} {date} {bar}{%%}"
+format = format = "{Fname} {$Intens + Presents} {size} {date} {bar}{%%}"
 ```
 ## **My Config**
 <img src=src/assents/@Dimitrof04Config.PNG></img>
 ```ini
 [General]
-Maxfloat = 1
-Mode = Linux
 BarFill = ●
-BarWidth = 5
+BarEmpty = ○
+BarWidth = 7
+multpliselected = $
 [TopBar]
-Left = "{username} {path}"
-Center = "{dd}/{mm} | {hh}:{mn}:{ss}"
-Right = "DPS : {dps} | {selected} | {total}"
+Left = "> {path}"
+Right = "○ {selected}/{total} ○" 
+Center = "{mm}/{dd}/{yy} | {hh}:{mn}:{ss}" # uncomment to enable center
 [BottomBar]
+Left = "{OS} {PType}"
+Center = "{$cava=50}"
 Right = "{version}"
 [Normal]
-Background = #000000
-TextColor = #80215b
+TextColor = #e600ff
+Background = #ffffff
 [Selected]
 Background = #000000
-TextColor = #ff009d
+TextColor = #ee00ff
+[File]
+format = "{index} {Fname} {$Intens} {size} {date} {bar}{%%}"
 ```
 
 # [Download : **ClickHere**](https://github.com/Dimitrof04/ArtexExplorerCli/releases/)
@@ -222,6 +226,16 @@ ArtexExplorer /path/to/directory
 | **Cava** | `Misc` | "{$cava=8}" | `int` |
 | **Intens** | `Intens` | {$Intens + Intens} | `string` |
 
+## Tags Flags
+| Flag | Description |
+| --- | --- |
+| `<L>` | Move the text to the left `(this doesn't work, as the text already starts on the left)` |
+| **\<C\>** | Center the rest of the text |
+| **\<R\>** | Move the text to the right |
+
+#### ! It is not possible to use the `<L>`, `<C>`, and `<R>` tags in the Topbar and Bottombar
+#### ! ArtexExplorer throws an error after you center the text, following an alignment to either the right or the left.
+
 #### ! For the cava tag to work you need to have [Cava](https://github.com/karlstav/cava) installed
 ## Location files
 ### Config File
@@ -232,7 +246,7 @@ ArtexExplorer /path/to/directory
 #### - **Linux/Termux:** `~/.config/ArtexExplorer/Fan_Languages/`
 #### - **Windows:** `%LOCALAPPDATA%\ArtexExplorer\Fan_Languages\`
 #### - **macOS:** `~/Library/Application Support/ArtexExplorer/Fan_Languages/`
- 
+
 # Alerts
 
 ## `This is the alpha version; expect glitches and bugs`

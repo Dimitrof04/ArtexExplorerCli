@@ -92,8 +92,8 @@ TextColor = #ff009d
 # [Download : **ClickHere**](https://github.com/Dimitrof04/ArtexExplorerCli/releases/)
 ## **! Although it is rare, if a version for your processor is not available on the "release" page, you will need to install the program**
 
-# Installation
-
+# Installation or Update
+## Windows
 ```sh
 curl.exe -fsSLo "%TEMP%\install.bat" https://raw.githubusercontent.com/Dimitrof04/ArtexExplorerCli/refs/heads/main/install.bat && "%TEMP%\install.bat"
 ```
@@ -102,12 +102,6 @@ curl.exe -fsSLo "%TEMP%\install.bat" https://raw.githubusercontent.com/Dimitrof0
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/Dimitrof04/ArtexExplorerCli/refs/heads/main/install.sh | sh
-```
-
-## Windows
-
-```bat
-install.bat
 ```
 
 ## Usage

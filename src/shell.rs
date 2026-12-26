@@ -213,14 +213,21 @@ impl Output {
         self.cur.iter().collect()
     }
 
+    /// None = ainda rodando; Some(true) = terminou sem erro
+    pub fn finished(&mut self) -> Option<bool> {
+        self.exit.as_ref()?;
+        let status = self.child.try_wait().ok()??;
+        Some(status.success())
+    }
+
     /// Texto da linha de status enquanto a janela está aberta.
-    // pub fn status_line(&self) -> String {
-    //     if self.is_running() {
-    //         format!("> {}_", self.input)
-    //     } else {
-    //         lang::t("ui.output.hint_done").into()
-    //     }
-    // }
+    pub fn status_line(&self) -> String {
+        if self.is_running() {
+            format!("> {}_", self.input)
+        } else {
+            lang::t("ui.output.hint_done").into()
+        }
+    }
 
     // ------------------------------------------------ interpretação do texto
 

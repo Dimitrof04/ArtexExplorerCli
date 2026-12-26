@@ -1,13 +1,16 @@
 @echo off
 rem Instalador do ArtexExplorer (Windows)
+rem uso: install.bat [--AutoInstall]
 
 rem roda a partir do TEMP, pois o git pull pode alterar este arquivo
 if "%~1"=="--run" goto :start
 copy /y "%~f0" "%TEMP%\artex_install.bat" >nul
-"%TEMP%\artex_install.bat" --run
+"%TEMP%\artex_install.bat" --run %*
 
 :start
 setlocal
+set "AUTO="
+for %%a in (%*) do if /i "%%~a"=="--AutoInstall" set "AUTO=1"
 title ArtexExplorer Installer
 set "REPO_URL=https://github.com/Dimitrof04/ArtexExplorerCli.git"
 set "LOG=%TEMP%\artex-install.log"
@@ -21,6 +24,14 @@ set "HAS_CURL="
 where winget >nul 2>&1 && set "HAS_WINGET=1"
 where curl.exe >nul 2>&1 && set "HAS_CURL=1"
 if not defined HAS_WINGET if not defined HAS_CURL goto :no_tools
+
+if not defined AUTO goto :menu_rust
+rem --AutoInstall: git + cargo + cava, sem perguntas
+set "RUST=cargo"
+set "METHOD=curl"
+if defined HAS_WINGET set "METHOD=winget"
+set "CAVA=1"
+goto :install_start
 
 :menu_rust
 call :header
@@ -72,6 +83,8 @@ where git >nul 2>&1
 if errorlevel 1 goto :fail_git
 echo   [ OK ] git
 
+rem no modo automatico, aproveita o cargo que ja existe
+if defined AUTO cargo --version >nul 2>&1 && goto :have_rust
 echo   [ .. ] Instalando %RUST%...
 call :rust_%METHOD%
 call :refresh_path
@@ -79,7 +92,11 @@ if "%RUST%"=="rustup" rustup default stable >>"%LOG%" 2>&1
 where cargo >nul 2>&1
 if errorlevel 1 goto :fail_rust
 echo   [ OK ] %RUST%
+goto :tools
+:have_rust
+echo   [ OK ] cargo (ja instalado)
 
+:tools
 call :build_tools
 
 if not defined CAVA goto :project
@@ -122,6 +139,12 @@ del /f /q "%ROOT%\bin\ArtexExplorerCLI.exe" >nul 2>&1
 
 powershell -NoProfile -Command "$d='%ROOT%\bin'; $p=[Environment]::GetEnvironmentVariable('Path','User'); $l=@(\"$p\".Split(';') | Where-Object {$_}); if ($l -notcontains $d) { [Environment]::SetEnvironmentVariable('Path', (($l + $d) -join ';'), 'User') }" >>"%LOG%" 2>&1
 
+if not defined AUTO goto :finish_menu
+echo.
+echo   Installation successful!
+exit /b 0
+
+:finish_menu
 call :header
 echo   Installation successful!
 echo.
@@ -136,7 +159,7 @@ exit /b 0
 
 rem ================= funcoes =================
 :header
-cls
+if not defined AUTO cls
 echo +------------------------------------------+
 echo ^|         ArtexExplorer  Installer         ^|
 echo +------------------------------------------+
@@ -240,5 +263,5 @@ goto :end_error
 echo   [ERRO] Binario nao encontrado em %ROOT%\bin
 :end_error
 echo   Log: %LOG%
-pause
+if not defined AUTO pause
 exit /b 1

@@ -293,6 +293,18 @@ impl App {
                 changed = true;
             }
         }
+        if self.updating {
+            let result = match &mut self.mode {
+                Mode::Output(o) => o.finished(),
+                _ => None,
+            };
+            if let Some(ok) = result {
+                self.updating = false;
+                if ok {
+                    self.open_finishi_updmenu();
+                }
+            }
+        }
         if let Some(rx) = &self.update_rx
             && let Ok(true) = rx.try_recv()
         {
@@ -524,7 +536,7 @@ impl App {
                     }
                     Err(e) => self.status = lang::tf("status.error.run", &[&e]),
                 }
-                self.open_finishi_updmenu();
+                // self.open_finishi_updmenu();
             }
             Action::UpdDowload => {
                 if let Err(e) = update::open_releases() {
@@ -691,8 +703,7 @@ impl App {
             }
         }
         // o que foi movido (ou não existe mais) sai da lista; o C fica para colar de novo
-        self.marked
-            .retain(|(p, _)| fs::symlink_metadata(p).is_ok());
+        self.marked.retain(|(p, _)| fs::symlink_metadata(p).is_ok());
         self.invalidate_and_reload();
         self.status = if errs.is_empty() {
             lang::tf("status.ok.pasted", &[&copied, &moved])

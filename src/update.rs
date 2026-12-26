@@ -7,7 +7,8 @@ use std::thread;
 // include_str! traz o texto do arquivo (include! tentaria compilar como Rust)
 const VERSION_LOCAL: &str = include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/Version"));
 const VERSION_URL: &str = "https://raw.githubusercontent.com/Dimitrof04/ArtexExplorerCli/refs/heads/main/Version";
-const REPO_URL: &str = "https://github.com/Dimitrof04/ArtexExplorerCli.git";
+const INSTALL_BAT_URL: &str = "https://raw.githubusercontent.com/Dimitrof04/ArtexExplorerCli/refs/heads/main/install.bat";
+const INSTALL_SH_URL: &str = "https://raw.githubusercontent.com/Dimitrof04/ArtexExplorerCli/refs/heads/main/install.sh";
 const RELEASES_URL: &str = "https://github.com/Dimitrof04/ArtexExplorerCli/releases/latest";
 
 fn parse(v: &str) -> Vec<u32> {
@@ -61,17 +62,21 @@ pub fn install_dir() -> Option<PathBuf> {
         })
 }
 
-/// git pull (ou clone, se não existir) + script de instalação
 /// Comando do update e a pasta onde ele deve rodar
+/// Já instalou (repo em ~): git pull + script com --AutoInstall
+/// Só baixou o programa: baixa o instalador e roda normal (com menu)
 pub fn install_command() -> Option<(String, PathBuf)> {
-    let script = if cfg!(windows) { ".\\install.bat" } else { "bash install.sh" };
-
     Some(match install_dir() {
-        Some(dir) => (format!("git pull --ff-only && {script}"), dir),
-        None => (
-            format!("git clone {REPO_URL} ArtexExplorerCli && cd ArtexExplorerCli && {script}"),
-            home()?,
+        Some(dir) => {
+            let script = if cfg!(windows) { ".\\install.bat" } else { "sh install.sh" };
+            (format!("git pull --ff-only && {script} --AutoInstall"), dir)
+        }
+        None if cfg!(windows) => (
+            // roda dentro do TEMP, assim o comando não precisa de aspas
+            format!("curl.exe -fsSLo install.bat {INSTALL_BAT_URL} && .\\install.bat"),
+            std::env::temp_dir(),
         ),
+        None => (format!("curl -fsSL {INSTALL_SH_URL} | sh"), home()?),
     })
 }
 

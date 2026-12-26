@@ -276,7 +276,10 @@ pub fn uses_cava(cfg: &Config) -> bool {
     ["TopBar", "BottomBar"]
         .iter()
         .flat_map(|s| ["Left", "Center", "Right"].map(|k| cfg.getconfig(s, k)))
-        .chain([cfg.getconfig("File", "format")])
+        .chain([
+            cfg.getconfig("File", "format"),
+            cfg.getconfig("Disk", "format"),
+        ])
         .flatten()
         .any(|t| t.contains("{$cava="))
 }
@@ -532,6 +535,28 @@ fn boxed(text: &str, text_w: usize) -> String {
     format!("| {} |", fit(text, text_w))
 }
 
+/// Tags em um item de menu: {index}, {OS}, {PType}, {$cava=N} e <L> <C> <R>.
+/// Com as marcas fora de ordem, elas ficam visíveis no próprio item.
+fn menu_label(label: &str, index: usize, width: usize) -> String {
+    let text = expand_system(label).replace("{index}", &index.to_string());
+    let Ok([left, center, right]) = split_alignment(&text) else {
+        return text;
+    };
+    let len = |s: &str| s.chars().count();
+    let center = center.trim_end();
+    let right_start = width.saturating_sub(len(&right));
+    let center_start =
+        (width.saturating_sub(len(center)) / 2).min(right_start.saturating_sub(len(center)));
+    let mut line = left;
+    if !center.is_empty() {
+        line = format!("{line:<center_start$}{center}");
+    }
+    if !right.is_empty() {
+        line = format!("{line:<right_start$}{right}");
+    }
+    line
+}
+
 fn menu_rows(m: &Menu, inner: usize, selected_char: char) -> Vec<(String, bool)> {
     let tw = inner.saturating_sub(2);
     let mut v = vec![(boxed(&m.title, tw), false), (boxed("", tw), false)];
@@ -541,7 +566,7 @@ fn menu_rows(m: &Menu, inner: usize, selected_char: char) -> Vec<(String, bool)>
             "{} {}. {}",
             if sel { selected_char } else { ' ' },
             i + 1,
-            it.label
+            menu_label(&it.label, i, tw.saturating_sub(5 + (i + 1).to_string().len()))
         );
         v.push((boxed(&line, tw), sel));
     }
@@ -752,37 +777,33 @@ fn make_bar(pct: Option<f64>, width: usize, fill: char, empty: char) -> String {
 // <L> <C> <R>: posição do texto (só nas linhas da lista)
 // ---------------------------------------------------------------------------
 
-/// Separa o formato em (esquerda, centro, direita). `<L>` não muda nada, pois o
-/// texto já começa na esquerda, mas um `<C>` depois de `<L>` ou `<R>` é erro.
+/// Separa o formato em (esquerda, centro, direita). As marcas são opcionais, mas
+/// têm que seguir a ordem `<L>` `<C>` `<R>`: não dá para voltar.
 fn split_alignment(fmt: &str) -> Result<[String; 3], &'static str> {
+    const MARKERS: [&str; 3] = ["<L>", "<C>", "<R>"];
     let mut parts: [String; 3] = Default::default();
     let mut current = 0;
-    let mut side_used = false;
     let mut rest = fmt;
     loop {
-        let next = ["<L>", "<C>", "<R>"]
+        let next = MARKERS
             .iter()
-            .filter_map(|m| rest.find(m).map(|pos| (pos, *m)))
-            .min_by_key(|(pos, _)| *pos);
-        let Some((pos, marker)) = next else {
+            .enumerate()
+            .filter_map(|(order, m)| rest.find(m).map(|pos| (pos, order)))
+            .min();
+        let Some((pos, order)) = next else {
             parts[current].push_str(rest);
             return Ok(parts);
         };
-        parts[current].push_str(&rest[..pos]);
-        rest = &rest[pos + marker.len()..];
-        match marker {
-            "<C>" if side_used => {
-                return Err("[File] format: <C> cannot come after <L> or <R>");
-            }
-            "<C>" => current = 1,
-            "<R>" => current = 2,
-            _ => {}
+        if order < current {
+            return Err("[File] format: wrong order, use <L> <C> <R>");
         }
-        side_used |= marker != "<C>";
-        // o espaço logo depois da marca não conta para o alinhamento
-        if marker != "<L>" {
+        parts[current].push_str(&rest[..pos]);
+        rest = &rest[pos + MARKERS[order].len()..];
+        // o espaço logo depois de <C> e <R> não conta para o alinhamento
+        if order > 0 {
             rest = rest.trim_start();
         }
+        current = order;
     }
 }
 
@@ -816,7 +837,7 @@ fn render_row(fmt: &str, v: &RowValues, total: usize) -> String {
 }
 
 /// Monta um trecho: cada tag ocupa uma coluna de largura fixa (alinhada entre as
-/// linhas). Com `space`, `{Fname}` ocupa o que sobrar dele; sem, só o próprio nome.
+/// linhas). `{Fname}` tem a largura do maior nome, cortada se passar de `space`.
 fn render_part(fmt: &str, v: &RowValues, space: Option<usize>) -> String {
     let mut segs: Vec<RowSeg<'_>> = Vec::new();
     let mut lit = String::new();
@@ -879,7 +900,7 @@ fn render_part(fmt: &str, v: &RowValues, space: Option<usize>) -> String {
             RowSeg::Lit(t) => body.push_str(t),
             RowSeg::Tag(val, Some(w)) => body.push_str(&fit(val, *w)),
             RowSeg::Tag(val, None) => match flex_w {
-                Some(w) => body.push_str(&fit(val, w)),
+                Some(w) => body.push_str(&fit(val, w.min(val.chars().count()))),
                 None => body.push_str(val),
             },
             RowSeg::Owned(val, w) => body.push_str(&fit(val, *w)),
@@ -910,6 +931,14 @@ fn list_rows(app: &App, visible: usize, w: usize, theme: &UiTheme) -> Vec<(Strin
     let format = expand_system(&theme.file_format);
     // largura do {index}: a do maior índice, para alinhar
     let index_w = app.entries.len().saturating_sub(1).to_string().len();
+
+    // todos os nomes com a largura do maior, para as colunas ficarem alinhadas
+    let name_w = app
+        .entries
+        .iter()
+        .map(|e| display_name(e).chars().count())
+        .max()
+        .unwrap_or(0);
 
     let mut v = Vec::new();
     for row in 0..visible {
@@ -956,7 +985,7 @@ fn list_rows(app: &App, visible: usize, w: usize, theme: &UiTheme) -> Vec<(Strin
 
         let vals = RowValues {
             index: format!("{idx:>index_w$}"),
-            name: display_name(e),
+            name: format!("{:<name_w$}", display_name(e)),
             kind: if e.is_dir {
                 lang::t("ui.type.folder")
             } else {

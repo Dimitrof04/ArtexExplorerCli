@@ -1,5 +1,6 @@
 #!/usr/bin/env sh
 # Instalador do ArtexExplorer (Linux, macOS e Termux)
+# uso: sh install.sh [--AutoInstall]
 
 REPO_URL="https://github.com/Dimitrof04/ArtexExplorerCli.git"
 LOG="${TMPDIR:-/tmp}/artex-install.$$.log"
@@ -7,10 +8,11 @@ PM=""
 SUDO=""
 TERMUX=0
 MAC=0
+AUTO=0
 
 # ---------- interface ----------
 header() {
-    [ -t 1 ] && printf '\033[2J\033[H'
+    [ "$AUTO" -eq 0 ] && [ -t 1 ] && printf '\033[2J\033[H'
     echo "+------------------------------------------+"
     echo "|         ArtexExplorer  Installer         |"
     echo "+------------------------------------------+"
@@ -139,8 +141,18 @@ install_clt() {
     xcode-select -p >/dev/null 2>&1 && return
     echo "  Instalando as Command Line Tools da Apple..."
     xcode-select --install >>"$LOG" 2>&1
-    printf '  Conclua a janela que abriu e aperte Enter. '
-    read -r _ || exit 1
+    if [ "$AUTO" -eq 1 ]; then
+        # espera ate 30 min a instalacao da Apple terminar
+        echo "  Conclua a janela que abriu; a instalacao continua sozinha."
+        tries=0
+        while ! xcode-select -p >/dev/null 2>&1 && [ "$tries" -lt 180 ]; do
+            sleep 10
+            tries=$((tries + 1))
+        done
+    else
+        printf '  Conclua a janela que abriu e aperte Enter. '
+        read -r _ || exit 1
+    fi
     xcode-select -p >/dev/null 2>&1 || die "Command Line Tools nao instaladas."
 }
 
@@ -157,6 +169,14 @@ install_git() {
 }
 
 install_cargo() {
+    # no modo automatico, aproveita o cargo que ja existe
+    if [ "$AUTO" -eq 1 ]; then
+        load_cargo_env
+        if cargo --version >/dev/null 2>&1; then
+            echo "  [ OK ] cargo (ja instalado)"
+            return
+        fi
+    fi
     if [ "$PM" = "macos" ]; then
         load_cargo_env
         has cargo && return
@@ -253,6 +273,11 @@ build_and_install() {
 }
 
 finish_menu() {
+    if [ "$AUTO" -eq 1 ]; then
+        echo
+        echo "  Installation successful!"
+        return
+    fi
     header
     echo "  Installation successful!"
     echo
@@ -270,19 +295,35 @@ finish_menu() {
 # tudo dentro de main: o git pull pode alterar este arquivo durante a execucao
 main() {
     set -u
+    for arg in "$@"; do
+        case "$arg" in
+            --AutoInstall) AUTO=1 ;;
+            *) die "Opcao desconhecida: $arg" ;;
+        esac
+    done
     if [ -n "${SUDO_USER:-}" ]; then
         die "Rode sem sudo (sh install.sh). A senha sera pedida quando precisar."
     fi
     # via "curl | sh" a entrada padrao e o proprio script: le as respostas do terminal
     if [ ! -t 0 ]; then
-        exec </dev/tty || die "Sem terminal para o menu."
+        if [ "$AUTO" -eq 1 ]; then
+            exec </dev/null
+        else
+            exec </dev/tty || die "Sem terminal para o menu."
+        fi
     fi
     : >"$LOG"
     detect_system
-    menu
-    printf '\n  Instalar o cava (visualizador de audio, opcional)? [S/n] '
-    read -r answer || exit 1
-    case "$answer" in [sSyY]*|"") CAVA=1 ;; *) CAVA=0 ;; esac
+    if [ "$AUTO" -eq 1 ]; then
+        # git + cargo + cava, sem perguntas
+        RUST="cargo"
+        CAVA=1
+    else
+        menu
+        printf '\n  Instalar o cava (visualizador de audio, opcional)? [S/n] '
+        read -r answer || exit 1
+        case "$answer" in [sSyY]*|"") CAVA=1 ;; *) CAVA=0 ;; esac
+    fi
     header
     [ "$MAC" -eq 1 ] && install_clt
     [ -n "$SUDO" ] && { sudo -v || die "Sem permissao de root."; }

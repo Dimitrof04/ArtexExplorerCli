@@ -3,7 +3,12 @@
 use crossterm::event::{KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
 
 use crate::{
-    app::{App, InputAction, Mark, Mode}, editor::EditorEvent, lang, menu::{self, MenuResult}, safe,
+    app::{App, Mark, Mode},
+    command::Comando,
+    editor::EditorEvent,
+    lang,
+    menu::MenuResult,
+    safe,
 };
 
 impl App {
@@ -40,7 +45,7 @@ impl App {
                 action,
             } => match k.code {
                 KeyCode::Esc => self.status = lang::t("status.info.cancelled").into(),
-                KeyCode::Enter => self.finish_input(action, buf),
+                KeyCode::Enter => self.run(action.with_text(buf)),
                 KeyCode::Backspace => {
                     buf.pop();
                     self.mode = Mode::Input {
@@ -68,7 +73,7 @@ impl App {
 
             Mode::Confirm { paths, .. } => match k.code {
                 KeyCode::Char('y' | 'Y' | 's' | 'S') => {
-                    self.do_delete(paths);
+                    self.run(Comando::Delete(paths));
                 }
                 _ => self.status = lang::t("status.info.cancelled").into(),
             },
@@ -76,14 +81,14 @@ impl App {
             Mode::Menu(mut m) => match m.handle_key(k) {
                 MenuResult::Stay => self.mode = Mode::Menu(m),
                 MenuResult::Cancel => self.status = lang::t("status.info.cancelled").into(),
-                MenuResult::Choose(a) => self.run_action(a),
+                MenuResult::Choose(a) => self.run(a),
             },
 
             Mode::Editor(mut ed) => match ed.handle_key(k) {
                 EditorEvent::Stay => self.mode = Mode::Editor(ed),
                 EditorEvent::Close(msg) => {
                     self.status = msg;
-                    self.invalidate_and_reload();
+                    self.run(Comando::Reload);
                 }
             },
             Mode::Output(o) => {
@@ -94,99 +99,42 @@ impl App {
     }
     
     fn normal_key(&mut self, k: KeyEvent) {
-        match k.code {
-            KeyCode::Up | KeyCode::Char('w' | 'W') => {
-                if self.selected > 0 {
-                    self.selected -= 1;
-                }
-            }
-            KeyCode::Down | KeyCode::Char('s' | 'S') => {
-                if self.selected + 1 < self.entries.len() {
-                    self.selected += 1;
-                }
-            }
-            KeyCode::Home => self.selected = 0,
-            KeyCode::End => self.selected = self.entries.len().saturating_sub(1),
-            KeyCode::PageUp => self.selected = self.selected.saturating_sub(10),
-            KeyCode::PageDown => {
-                self.selected = (self.selected + 10).min(self.entries.len().saturating_sub(1))
-            }
+        let comando = match k.code {
+            KeyCode::Up | KeyCode::Char('w' | 'W') => Comando::Move(-1),
+            KeyCode::Down | KeyCode::Char('s' | 'S') => Comando::Move(1),
+            KeyCode::PageUp => Comando::Move(-10),
+            KeyCode::PageDown => Comando::Move(10),
+            KeyCode::Home => Comando::First,
+            KeyCode::End => Comando::Last,
 
-            KeyCode::Enter | KeyCode::Char('o' | 'O') => self.open_current(),
+            KeyCode::Enter | KeyCode::Char('o' | 'O') => Comando::Open,
+            KeyCode::Char('h' | 'H') => Comando::ToggleHidden,
+            KeyCode::Char('p' | 'P') => Comando::ToggleShortPath,
 
-            KeyCode::Char('h' | 'H') => {
-                self.show_hidden = !self.show_hidden;
-                let sel = self.entries.get(self.selected).map(|e| e.path.clone());
-                self.reload(sel.as_deref());
-                self.status = if self.show_hidden {
-                    lang::t("status.info.hidden_shown").into()
-                } else {
-                    lang::t("status.info.hidden_hidden").into()
-                };
-            }
+            KeyCode::Char('n' | 'N') => Comando::AskNew,
+            KeyCode::Char('r' | 'R') => Comando::AskRename,
+            KeyCode::Char('g') => Comando::AskGoto,
+            KeyCode::Char(':') => Comando::AskCommand,
+            KeyCode::Char('d') => Comando::AskDelete,
+            KeyCode::Char('z') => Comando::AskArchive,
 
-            KeyCode::Char('p' | 'P') => {
-                self.short_path = !self.short_path;
-            }
+            KeyCode::Char(' ' | 'f' | 'F') => Comando::Mark(Mark::Select),
+            KeyCode::Char('C') => Comando::Mark(Mark::Copy),
+            KeyCode::Char('X') => Comando::Mark(Mark::Cut),
+            KeyCode::Char('D') => Comando::Mark(Mark::Delete),
+            KeyCode::Char('c') => Comando::Clipboard(Mark::Copy),
+            KeyCode::Char('x') => Comando::Clipboard(Mark::Cut),
+            KeyCode::Char('v' | 'V') => Comando::Paste,
+            KeyCode::Esc => Comando::ClearMarks,
 
-            KeyCode::Char('n' | 'N') => {
-                self.mode = Mode::Input {
-                    prompt: lang::t("prompt.new").into(),
-                    buf: String::new(),
-                    action: InputAction::New,
-                };
-            }
-            KeyCode::Char('r' | 'R') => {
-                if let Some(e) = self.current() {
-                    self.mode = Mode::Input {
-                        prompt: lang::t("prompt.rename").into(),
-                        buf: e.name.clone(),
-                        action: InputAction::Rename(e.path.clone()),
-                    };
-                }
-            }
-            KeyCode::Char('g') => {
-                self.mode = Mode::Input {
-                    prompt: lang::t("prompt.goto").into(),
-                    buf: self.cwd.to_string_lossy().into_owned(), // ou String::new()
-                    action: InputAction::GotoDir,
-                };
-            }
-            KeyCode::Char('d') => {
-                let paths = self.targets(Mark::Delete);
-                if !paths.is_empty() {
-                    let text = format!("{}", paths.len()); // use o seu texto de confirmação
-                    self.mode = Mode::Confirm { text, paths };
-                }
-            }
-            KeyCode::Char('z') => {
-                let paths = self.targets(Mark::Select);
-                if !paths.is_empty() {
-                    self.mode = Mode::Menu(menu::archive_menu(paths, &self.cwd));
-                }
-            }
-            KeyCode::Char(':') => {
-                self.mode = Mode::Input {
-                    prompt: lang::t("prompt.run").into(),
-                    buf: String::new(),
-                    action: InputAction::RunCommand,
-                };
-            }
-
-            KeyCode::Char(' ' | 'f' | 'F') => self.toggle_mark(Mark::Select),
-            KeyCode::Char('C') => self.toggle_mark(Mark::Copy),
-            KeyCode::Char('X') => self.toggle_mark(Mark::Cut),
-            KeyCode::Char('D') => self.toggle_mark(Mark::Delete),
-            KeyCode::Char('c') => self.to_clipboard(Mark::Copy),
-            KeyCode::Char('x') => self.to_clipboard(Mark::Cut),
-            KeyCode::Esc => self.marked.clear(),
-            KeyCode::Char('G') => self.open_disklist(),
-            KeyCode::Char('l' | 'L') => self.open_langmenu(),
-            KeyCode::Char('v' | 'V') => self.paste(),
-            KeyCode::Char('u' | 'U') => self.open_updmenu(),
-            _ => {}
-        }
+            KeyCode::Char('G') => Comando::OpenDisks,
+            KeyCode::Char('l' | 'L') => Comando::OpenLanguages,
+            KeyCode::Char('u' | 'U') => Comando::OpenUpdate,
+            _ => return,
+        };
+        self.run(comando);
     }
+
     pub fn output_key(&mut self, code: KeyCode, ctrl: bool) {
         let mut close = false;
         if let Mode::Output(o) = &mut self.mode {
@@ -222,7 +170,7 @@ impl App {
         }
         if close {
             self.mode = Mode::Normal;
-            self.invalidate_and_reload();
+            self.run(Comando::Reload);
         }
     }
 }

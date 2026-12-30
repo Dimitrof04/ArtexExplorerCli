@@ -1,3 +1,5 @@
+//! Update : Cuida da instalcao e atualizacao
+
 use std::io;
 use std::path::{Path, PathBuf};
 use std::process::Command;

@@ -22,6 +22,7 @@ mod term;
 mod ui;
 mod update;
 mod util;
+mod command;
 
 use app::{App, Mode};
 use crossterm::event::{self, Event};

@@ -97,6 +97,8 @@ format = "{index} {Fname} {$Intens} {size} {date} {bar}{%%}"
 ## **! Although it is rare, if a version for your processor is not available on the "release" page, you will need to install the program**
 
 # Installation or Update
+> First steps and permanent language: [Getting Started]()
+
 ## Windows
 ```sh
 curl.exe -fsSLo "%TEMP%\install.bat" https://raw.githubusercontent.com/Dimitrof04/ArtexExplorerCli/refs/heads/main/install.bat && "%TEMP%\install.bat"
@@ -116,13 +118,15 @@ ArtexExplorer
 ArtexExplorer /path/to/directory
 ```
 
+# [Firts Steps](https://github.com/Dimitrof04/ArtexExplorerCli/wiki/FirstSteps)
+
 # Keysbinds
 
 | Key | action |
 | --- | --- |
 | **W/UP** | Go up |
 | **S/down** | Go down |
-| **F/SPACE** | selected intem |
+| **SPACE** | selected intem |
 | **ESCAPE** | Clear selectedlist or Exit **ArtexExplorer** |
 | **C** | Copies a file |
 | **X** | Cut a file |
@@ -133,6 +137,7 @@ ArtexExplorer /path/to/directory
 | **V** | Paste the multiple files or a file |
 | **O/Enter** | Open a file |
 | **N** | Create a file or a folder |
+| **F** | Find a File or a Folder |
 | **H** | Show or hide hidden files |
 | **P** | To shorten the path |
 | **Z** | pack or unpack a selectes or a selected cursor intem |
@@ -143,6 +148,8 @@ ArtexExplorer /path/to/directory
 | **Shift + G** | Open the partition menu |
 
 ## Configs
+> Full guide on the wiki: [Config.ini]()
+
 ### General
 
 | Key | Type | Default |
@@ -243,6 +250,8 @@ ArtexExplorer /path/to/directory
 #### - **Windows:** `%LOCALAPPDATA%\ArtexExplorer\Config.ini`
 #### - **macOS:** `~/Library/Application Support/ArtexExplorer/Config.ini`
 ### Fan Languages
+> How to create and translate: [Fan Languages]()
+
 #### - **Linux/Termux:** `~/.config/ArtexExplorer/Fan_Languages/`
 #### - **Windows:** `%LOCALAPPDATA%\ArtexExplorer\Fan_Languages\`
 #### - **macOS:** `~/Library/Application Support/ArtexExplorer/Fan_Languages/`

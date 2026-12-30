@@ -10,10 +10,11 @@ use std::{
 
 use crate::{
     archive,
+    command::Comando,
     config::{Config, DEFAULT_CONFIG},
     editor::Editor,
     fsops, lang,
-    menu::{self, Action, Menu},
+    menu::{self, Menu},
     open, safe,
     sizes::Sizes,
     term, update,
@@ -41,19 +42,12 @@ pub struct Entry {
     pub items: Option<usize>,
 }
 
-pub enum InputAction {
-    Rename(PathBuf),
-    New,
-    GotoDir,
-    RunCommand,
-}
-
 pub enum Mode {
     Normal,
     Input {
         prompt: String,
         buf: String,
-        action: InputAction,
+        action: Comando,
     },
     Confirm {
         text: String,
@@ -161,7 +155,7 @@ impl App {
         app
     }
 
-    pub fn reload(&mut self, select: Option<&Path>) {
+    fn reload(&mut self, select: Option<&Path>) {
         self.cwd_mtime = fs::metadata(&self.cwd).and_then(|m| m.modified()).ok();
         self.last_refresh = Instant::now();
         let mut list: Vec<Entry> = Vec::new();
@@ -253,7 +247,7 @@ impl App {
         }
     }
 
-    pub fn invalidate_and_reload(&mut self) {
+    fn invalidate_and_reload(&mut self) {
         self.sizes.clear();
         self.reload(None);
     }
@@ -301,7 +295,7 @@ impl App {
             if let Some(ok) = result {
                 self.updating = false;
                 if ok {
-                    self.open_finishi_updmenu();
+                    self.run(Comando::OpenUpdateDone);
                 }
             }
         }
@@ -331,7 +325,7 @@ impl App {
 
     // ------------------------------------------------------------ abrir
 
-    pub fn open_current(&mut self) {
+    fn open_current(&mut self) {
         let Some(e) = self.entries.get(self.selected).cloned() else {
             return;
         };
@@ -368,7 +362,7 @@ impl App {
     }
 
     /// Espaço / Shift+C / X / D: marca o item do cursor; repetir a mesma tecla desmarca.
-    pub fn toggle_mark(&mut self, mark: Mark) {
+    fn toggle_mark(&mut self, mark: Mark) {
         let Some(path) = self.current().map(|e| e.path.clone()) else {
             return;
         };
@@ -394,45 +388,137 @@ impl App {
     }
 
     /// C / X: a seleção `*` vira `C` ou `X` (pronta para colar).
-    pub fn to_clipboard(&mut self, kind: Mark) {
+    fn to_clipboard(&mut self, kind: Mark) {
         for path in self.targets(kind) {
             self.set_mark(path, kind);
         }
     }
 
-    pub fn open_disklist(&mut self) {
-        self.mode = Mode::Menu(menu::open_menu_disk(&self.config));
-    }
+    // ------------------------------------------------------------ comandos
 
-    pub fn open_langmenu(&mut self) {
-        self.mode = Mode::Menu(menu::language_menu());
-    }
+    /// Porta de entrada única: teclas, menus, prompts e confirmações passam por aqui.
+    pub fn run(&mut self, comando: Comando) {
+        match comando {
+            // ---- navegação e seleção
+            Comando::Move(delta) => {
+                let last = self.entries.len().saturating_sub(1);
+                self.selected = self.selected.saturating_add_signed(delta).min(last);
+            }
+            Comando::First => self.selected = 0,
+            Comando::Last => self.selected = self.entries.len().saturating_sub(1),
+            Comando::ToggleHidden => {
+                self.show_hidden = !self.show_hidden;
+                let sel = self.entries.get(self.selected).map(|e| e.path.clone());
+                self.reload(sel.as_deref());
+                self.status = if self.show_hidden {
+                    lang::t("status.info.hidden_shown").into()
+                } else {
+                    lang::t("status.info.hidden_hidden").into()
+                };
+            }
+            Comando::ToggleShortPath => self.short_path = !self.short_path,
+            Comando::ClearMarks => self.marked.clear(),
+            Comando::Open => self.open_current(),
+            Comando::GotoDir(path) => self.goto_dir(&path),
+            Comando::Reload => self.invalidate_and_reload(),
+            Comando::Mark(mark) => self.toggle_mark(mark),
+            Comando::Clipboard(kind) => self.to_clipboard(kind),
 
-    pub fn open_updmenu(&mut self) {
-        self.mode = Mode::Menu(menu::update_menu())
-    }
+            // ---- arquivos
+            Comando::Paste => self.paste(),
+            Comando::Delete(paths) => self.do_delete(paths),
+            Comando::Rename(path, text) => match fsops::rename_in_place(&path, &text) {
+                Ok(dest) => {
+                    for (p, _) in &mut self.marked {
+                        if *p == path {
+                            *p = dest.clone();
+                        }
+                    }
+                    self.sizes.clear();
+                    self.reload(Some(&dest));
+                    self.status = lang::t("status.ok.renamed").into();
+                }
+                Err(e) => self.status = lang::tf("status.error.generic", &[&e]),
+            },
+            Comando::New(text) => match fsops::create_new(&self.cwd, &text) {
+                Ok(p) => {
+                    self.reload(Some(&p));
+                    let shown = self.entries.iter().any(|e| e.path == p);
+                    self.status = if shown {
+                        lang::t("status.ok.created").into()
+                    } else {
+                        lang::t("status.ok.created_hidden").into()
+                    };
+                }
+                Err(e) => self.status = lang::tf("status.error.generic", &[&e]),
+            },
+            Comando::RunCommand(text) => {
+                let cmd = text.trim().to_string();
+                if cmd.is_empty() {
+                    return;
+                }
+                match Output::start(&cmd, &self.cwd) {
+                    Ok(o) => self.mode = Mode::Output(Box::new(o)),
+                    Err(e) => self.status = lang::tf("status.error.run", &[&e]),
+                }
+            }
 
-    pub fn open_finishi_updmenu(&mut self) {
-        self.mode = Mode::Menu(menu::finish_update_menu())
-    }
+            // ---- prompts e confirmações
+            Comando::AskNew => {
+                self.ask("prompt.new", String::new(), Comando::New(String::new()));
+            }
+            Comando::AskRename => {
+                if let Some(e) = self.current() {
+                    let (name, path) = (e.name.clone(), e.path.clone());
+                    let action = Comando::Rename(path, String::new());
+                    self.ask("prompt.rename", name, action);
+                }
+            }
+            Comando::AskGoto => {
+                let cwd = self.cwd.to_string_lossy().into_owned();
+                self.ask("prompt.goto", cwd, Comando::GotoDir(String::new()));
+            }
+            Comando::AskCommand => {
+                let action = Comando::RunCommand(String::new());
+                self.ask("prompt.run", String::new(), action);
+            }
+            Comando::AskDelete => {
+                let paths = self.targets(Mark::Delete);
+                if !paths.is_empty() {
+                    let text = format!("{}", paths.len()); // use o seu texto de confirmação
+                    self.mode = Mode::Confirm { text, paths };
+                }
+            }
+            Comando::AskArchive => {
+                let paths = self.targets(Mark::Select);
+                if !paths.is_empty() {
+                    self.mode = Mode::Menu(menu::archive_menu(paths, &self.cwd));
+                }
+            }
 
-    /// Executa a opção escolhida em um menu.
-    pub fn run_action(&mut self, action: Action) {
-        match action {
-            Action::SetLang(id) => {
+            // ---- menus
+            Comando::OpenDisks => {
+                self.mode = Mode::Menu(menu::open_menu_disk(&self.config));
+            }
+            Comando::OpenLanguages => self.mode = Mode::Menu(menu::language_menu()),
+            Comando::OpenUpdate => self.mode = Mode::Menu(menu::update_menu()),
+            Comando::OpenUpdateDone => self.mode = Mode::Menu(menu::finish_update_menu()),
+
+            // ---- opções escolhidas nos menus
+            Comando::SetLang(id) => {
                 // troca na hora: a tela lê os textos a cada redesenho
                 self.status = match lang::set(&id) {
                     Ok(label) => lang::tf("status.ok.language_changed", &[&label, &id]),
                     Err(e) => lang::tf("status.error.language", &[&e]),
                 };
             }
-            Action::System(p) => {
+            Comando::System(p) => {
                 self.status = match open::system(&p) {
                     Ok(_) => lang::t("status.ok.opening_default").into(),
                     Err(e) => lang::tf("status.error.open_failed", &[&e]),
                 };
             }
-            Action::Nano(p) => {
+            Comando::Nano(p) => {
                 self.status = match term::suspend(|| open::nano(&p)) {
                     Ok(Ok(_)) => lang::t("status.ok.nano_closed").into(),
                     Ok(Err(e)) => lang::tf("status.error.nano", &[&e]),
@@ -440,11 +526,11 @@ impl App {
                 };
                 self.invalidate_and_reload();
             }
-            Action::Native(p, readonly) => match Editor::open(&p, readonly) {
+            Comando::Native(p, readonly) => match Editor::open(&p, readonly) {
                 Ok(ed) => self.mode = Mode::Editor(Box::new(ed)),
                 Err(e) => self.status = lang::tf("status.error.editor", &[&e]),
             },
-            Action::Run(p) => {
+            Comando::Run(p) => {
                 if open::is_gui_exe(&p) {
                     self.status = match open::run_detached(&p) {
                         Ok(_) => lang::t("status.ok.program_started").into(),
@@ -458,7 +544,7 @@ impl App {
                     self.invalidate_and_reload();
                 }
             }
-            Action::Pack(paths, dest, kind) => {
+            Comando::Pack(paths, dest, kind) => {
                 if !self.busy {
                     self.marked.retain(|(_, m)| *m != Mark::Select);
                 }
@@ -476,7 +562,7 @@ impl App {
                         .map_err(|e| e.to_string())
                 });
             }
-            Action::Unpack(p) => {
+            Comando::Unpack(p) => {
                 self.start_job(lang::t("status.info.unpacking").into(), move || {
                     archive::unpack(&p)
                         .map(|out| {
@@ -489,43 +575,7 @@ impl App {
                         .map_err(|e| e.to_string())
                 });
             }
-            Action::GotoDir(path) => {
-                let raw = path.trim();
-
-                let home = || {
-                    std::env::var_os("HOME")
-                        .or_else(|| std::env::var_os("USERPROFILE"))
-                        .map(PathBuf::from)
-                };
-
-                let new_path = if raw == "~" {
-                    home().unwrap_or_else(|| self.cwd.clone())
-                } else if let Some(rest) =
-                    raw.strip_prefix("~/").or_else(|| raw.strip_prefix("~\\"))
-                {
-                    home()
-                        .map(|h| h.join(rest))
-                        .unwrap_or_else(|| self.cwd.clone())
-                } else {
-                    let candidate = PathBuf::from(raw);
-                    if candidate.is_absolute() {
-                        candidate
-                    } else {
-                        self.cwd.join(candidate)
-                    }
-                };
-
-                if new_path.is_dir() {
-                    // opcional: resolve "..", "." e symlinks
-                    self.cwd = new_path;
-                    self.scroll = 0;
-                    self.reload(None);
-                    self.status.clear();
-                } else {
-                    self.status = lang::t("status.error.not_a_folder").into();
-                }
-            }
-            Action::UpdInstall => {
+            Comando::UpdInstall => {
                 let Some((cmd, dir)) = update::install_command() else {
                     return;
                 };
@@ -536,21 +586,65 @@ impl App {
                     }
                     Err(e) => self.status = lang::tf("status.error.run", &[&e]),
                 }
-                // self.open_finishi_updmenu();
             }
-            Action::UpdDowload => {
+            Comando::UpdDowload => {
                 if let Err(e) = update::open_releases() {
                     self.status = e.to_string();
                 }
             }
-            Action::UpdRestart => {
+            Comando::UpdRestart => {
                 self.restart = true;
                 self.quit = true;
             }
-            Action::CloseMenu => {
+            Comando::CloseMenu => {
                 self.restart = false;
                 self.mode = Mode::Normal;
             }
+        }
+    }
+
+    fn ask(&mut self, prompt_key: &'static str, buf: String, action: Comando) {
+        self.mode = Mode::Input {
+            prompt: lang::t(prompt_key).into(),
+            buf,
+            action,
+        };
+    }
+
+    fn goto_dir(&mut self, raw: &str) {
+        let raw = raw.trim();
+
+        let home = || {
+            std::env::var_os("HOME")
+                .or_else(|| std::env::var_os("USERPROFILE"))
+                .map(PathBuf::from)
+        };
+
+        let new_path = if raw == "~" {
+            home().unwrap_or_else(|| self.cwd.clone())
+        } else if let Some(rest) =
+            raw.strip_prefix("~/").or_else(|| raw.strip_prefix("~\\"))
+        {
+            home()
+                .map(|h| h.join(rest))
+                .unwrap_or_else(|| self.cwd.clone())
+        } else {
+            let candidate = PathBuf::from(raw);
+            if candidate.is_absolute() {
+                candidate
+            } else {
+                self.cwd.join(candidate)
+            }
+        };
+
+        if new_path.is_dir() {
+            // opcional: resolve "..", "." e symlinks
+            self.cwd = new_path;
+            self.scroll = 0;
+            self.reload(None);
+            self.status.clear();
+        } else {
+            self.status = lang::t("status.error.not_a_folder").into();
         }
     }
 
@@ -579,83 +673,7 @@ impl App {
 
     // ------------------------------------------------- operações de arquivo
 
-    pub fn finish_input(&mut self, action: InputAction, text: String) {
-        match action {
-            InputAction::Rename(path) => match fsops::rename_in_place(&path, &text) {
-                Ok(dest) => {
-                    for (p, _) in &mut self.marked {
-                        if *p == path {
-                            *p = dest.clone();
-                        }
-                    }
-                    self.sizes.clear();
-                    self.reload(Some(&dest));
-                    self.status = lang::t("status.ok.renamed").into();
-                }
-                Err(e) => self.status = lang::tf("status.error.generic", &[&e]),
-            },
-            InputAction::New => match fsops::create_new(&self.cwd, &text) {
-                Ok(p) => {
-                    self.reload(Some(&p));
-                    let shown = self.entries.iter().any(|e| e.path == p);
-                    self.status = if shown {
-                        lang::t("status.ok.created").into()
-                    } else {
-                        lang::t("status.ok.created_hidden").into()
-                    };
-                }
-                Err(e) => self.status = lang::tf("status.error.generic", &[&e]),
-            },
-            InputAction::GotoDir => {
-                let raw = text.trim();
-
-                let home = || {
-                    std::env::var_os("HOME")
-                        .or_else(|| std::env::var_os("USERPROFILE"))
-                        .map(PathBuf::from)
-                };
-
-                let new_path = if raw == "~" {
-                    home().unwrap_or_else(|| self.cwd.clone())
-                } else if let Some(rest) =
-                    raw.strip_prefix("~/").or_else(|| raw.strip_prefix("~\\"))
-                {
-                    home()
-                        .map(|h| h.join(rest))
-                        .unwrap_or_else(|| self.cwd.clone())
-                } else {
-                    let candidate = PathBuf::from(raw);
-                    if candidate.is_absolute() {
-                        candidate
-                    } else {
-                        self.cwd.join(candidate)
-                    }
-                };
-
-                if new_path.is_dir() {
-                    // opcional: resolve "..", "." e symlinks
-                    self.cwd = new_path;
-                    self.scroll = 0;
-                    self.reload(None);
-                    self.status.clear();
-                } else {
-                    self.status = lang::t("status.error.not_a_folder").into();
-                }
-            }
-            InputAction::RunCommand => {
-                let cmd = text.trim().to_string();
-                if cmd.is_empty() {
-                    return;
-                }
-                match Output::start(&cmd, &self.cwd) {
-                    Ok(o) => self.mode = Mode::Output(Box::new(o)),
-                    Err(e) => self.status = lang::tf("status.error.run", &[&e]),
-                }
-            }
-        }
-    }
-
-    pub fn do_delete(&mut self, paths: Vec<PathBuf>) {
+    fn do_delete(&mut self, paths: Vec<PathBuf>) {
         let mut ok = 0;
         let mut erros = Vec::new();
         for p in &paths {
@@ -679,7 +697,7 @@ impl App {
         self.invalidate_and_reload();
     }
 
-    pub fn paste(&mut self) {
+    fn paste(&mut self) {
         let items: Vec<(PathBuf, Mark)> = self
             .marked
             .iter()

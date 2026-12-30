@@ -149,19 +149,20 @@ ArtexExplorer /path/to/directory
 | **Shift + G** | Open the partition menu |
 
 ## ArtexCommands
-| Commando | Descricao |
-| **Gotodir** | Ir pra uma pasta |
-| **Runcommand** | Rodar um comando |
-| **New** | Criar uma intem |
-| **Rename** | Renomear um intem |
-| **Delete** | Deletar um intem |
-| `Reload` | ??? (desconhecido) |
-| **Hidden** | Trocar a visibilidade de Intem escondidos |
-| **Disks** | Mostra Menu de Discos / Particoes |
-| **Lang** | Mostra Menu de liguagens disponiveis |
-| **Update** | Mostra Menu de instalacao ou atualizacao |
-| **open-releases** | Abrir a pagina de relese no navegador |
-> Os ArtexCommands aceita letras `MAIUSCULAS` e `minusculas`
+| Command | Description |
+| --- | --- |
+| **Gotodir** | Go to a directory |
+| **Runcommand** | Run a command |
+| **New** | Create an item |
+| **Rename** | Rename an item |
+| **Delete** | Delete an item |
+| `Reload` | ??? (unknown) |
+| **Hidden** | Toggle the visibility of hidden items |
+| **Disks** | Show the disks/partitions menu |
+| **Lang** | Show the menu of available languages ​​|
+| **Update** | Show the installation or update menu |
+| **open-releases** | Open the releases page in the browser |
+> ArtexCommands are case-insensitive (they accept both `UPPERCASE` and `lowercase` letters)
 ## Configs
 > Full guide on the wiki: [Config.ini]()
 

@@ -11,6 +11,7 @@ mod archive;
 mod config;
 mod editor;
 mod fsops;
+mod input;
 mod keys;
 mod lang;
 mod menu;

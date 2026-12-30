@@ -6,6 +6,7 @@ use crate::{
     app::{App, Mark, Mode},
     command::Comando,
     editor::EditorEvent,
+    input::LineEvent,
     lang,
     menu::MenuResult,
     safe,
@@ -41,34 +42,18 @@ impl App {
 
             Mode::Input {
                 prompt,
-                mut buf,
+                mut line,
                 action,
-            } => match k.code {
-                KeyCode::Esc => self.status = lang::t("status.info.cancelled").into(),
-                KeyCode::Enter => self.run(action.with_text(buf)),
-                KeyCode::Backspace => {
-                    buf.pop();
+            } => match line.handle_key(k) {
+                LineEvent::Stay => {
                     self.mode = Mode::Input {
                         prompt,
-                        buf,
-                        action,
-                    };
-                }
-                KeyCode::Char(c) if !k.modifiers.contains(KeyModifiers::CONTROL) => {
-                    buf.push(c);
-                    self.mode = Mode::Input {
-                        prompt,
-                        buf,
-                        action,
-                    };
-                }
-                _ => {
-                    self.mode = Mode::Input {
-                        prompt,
-                        buf,
+                        line,
                         action,
                     }
                 }
+                LineEvent::Cancel => self.status = lang::t("status.info.cancelled").into(),
+                LineEvent::Submit(text) => self.run(action.with_text(text)),
             },
 
             Mode::Confirm { paths, .. } => match k.code {

@@ -13,6 +13,7 @@ use crate::lang;
 
 use super::config::UiTheme;
 use super::colors::{apply_colors, apply_normal};
+use super::prompt::draw_input;
 use super::bar::{BarContext, render_bar};
 use super::layout::split_alignment;
 use super::list::list_rows;
@@ -131,7 +132,7 @@ pub fn draw(app: &mut App, out: &mut impl Write) -> io::Result<()> {
 
     // ---- status / prompt
     let status = match &app.mode {
-        Mode::Input { prompt, buf, .. } => format!("{}{}_", prompt, buf),
+        Mode::Input { .. } => String::new(), // desenhado logo abaixo
         Mode::Confirm { text, .. } => lang::tf("ui.confirm", &[&text]),
         _ => match split_alignment(&theme.file_format) {
             Err(error) => error.to_string(),
@@ -147,9 +148,11 @@ pub fn draw(app: &mut App, out: &mut impl Write) -> io::Result<()> {
         out,
         MoveTo(0, yb + 1 + help_rows as u16),
         Clear(ClearType::CurrentLine),
-        Print(status.chars().take(w).collect::<String>()),
-        SetAttribute(Attribute::Reset),
-        ResetColor
+        Print(status.chars().take(w).collect::<String>())
     )?;
+    if let Mode::Input { prompt, line, .. } = &app.mode {
+        draw_input(out, &theme, prompt, line, w, yb + 1 + help_rows as u16)?;
+    }
+    queue!(out, SetAttribute(Attribute::Reset), ResetColor)?;
     Ok(())
 }

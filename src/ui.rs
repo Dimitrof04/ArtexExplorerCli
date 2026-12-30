@@ -6,6 +6,7 @@ mod colors;
 mod config;
 mod datetime;
 mod draw;
+mod prompt;
 mod layout;
 mod list;
 mod menu;
@@ -17,7 +18,6 @@ pub use config::terminal_transparent;
 pub use draw::draw;
 pub use system::uses_cava;
 
-// mod.rs      -> declara os módulos e reexporta `draw`, `uses_cava` e `terminal_transparent`
 // draw.rs     -> a função `draw`
 // config.rs   -> `UiTheme`, keys do Config.ini e formato padrão
 // colors.rs   -> aplicação das cores

@@ -7,11 +7,11 @@ use std::sync::mpsc::{self, Receiver};
 use std::thread;
 
 // include_str! traz o texto do arquivo (include! tentaria compilar como Rust)
-const VERSION_LOCAL: &str = include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/Version"));
-const VERSION_URL: &str = "https://raw.githubusercontent.com/Dimitrof04/ArtexExplorerCli/refs/heads/main/Version";
-const INSTALL_BAT_URL: &str = "https://raw.githubusercontent.com/Dimitrof04/ArtexExplorerCli/refs/heads/main/install.bat";
-const INSTALL_SH_URL: &str = "https://raw.githubusercontent.com/Dimitrof04/ArtexExplorerCli/refs/heads/main/install.sh";
-const RELEASES_URL: &str = "https://github.com/Dimitrof04/ArtexExplorerCli/releases/latest";
+pub const VERSION_LOCAL: &str = include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/Version"));
+pub const VERSION_URL: &str = "https://raw.githubusercontent.com/Dimitrof04/ArtexExplorerCli/refs/heads/main/Version";
+pub const INSTALL_BAT_URL: &str = "https://raw.githubusercontent.com/Dimitrof04/ArtexExplorerCli/refs/heads/main/install.bat";
+pub const INSTALL_SH_URL: &str = "https://raw.githubusercontent.com/Dimitrof04/ArtexExplorerCli/refs/heads/main/install.sh";
+pub const RELEASES_URL: &str = "https://github.com/Dimitrof04/ArtexExplorerCli/releases/latest";
 
 fn parse(v: &str) -> Vec<u32> {
     v.trim()

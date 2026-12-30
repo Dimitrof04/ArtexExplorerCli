@@ -80,7 +80,8 @@
         "goto": "Go to: ",
         "confirm_delete_many": "Delete {} marked items?",
         "confirm_delete_one": "Delete \"{}\"?",
-        "run": "Run command : "
+        "run": "Run command : ",
+        "Artexcomand": "Run ArtexCommand : "
     },
 
     // ---------------------------------------------------- status messages

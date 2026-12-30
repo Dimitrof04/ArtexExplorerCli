@@ -3,6 +3,7 @@
 use std::{
     fs,
     path::{Path, PathBuf},
+    process::Command,
     sync::mpsc::{self, Receiver, Sender},
     thread,
     time::{Duration, Instant, SystemTime},
@@ -462,7 +463,10 @@ impl App {
                     Err(e) => self.status = lang::tf("status.error.run", &[&e]),
                 }
             }
-
+            Comando::ExecuteCommand(text) => match Comando::parse(&text) {
+                Some(comando) => self.run(comando),
+                None => self.status = format!("comando desconhecido: {text}"),
+            },
             // ---- prompts e confirmações
             Comando::AskNew => {
                 self.ask("prompt.new", String::new(), Comando::New(String::new()));
@@ -495,7 +499,10 @@ impl App {
                     self.mode = Mode::Menu(menu::archive_menu(paths, &self.cwd));
                 }
             }
-
+            Comando::AskArtexCommand => {
+                let action = Comando::ExecuteCommand(String::new().to_lowercase());
+                self.ask("prompt.Artexcomand", String::new().to_lowercase(), action);
+            }
             // ---- menus
             Comando::OpenDisks => {
                 self.mode = Mode::Menu(menu::open_menu_disk(&self.config));
@@ -622,9 +629,7 @@ impl App {
 
         let new_path = if raw == "~" {
             home().unwrap_or_else(|| self.cwd.clone())
-        } else if let Some(rest) =
-            raw.strip_prefix("~/").or_else(|| raw.strip_prefix("~\\"))
-        {
+        } else if let Some(rest) = raw.strip_prefix("~/").or_else(|| raw.strip_prefix("~\\")) {
             home()
                 .map(|h| h.join(rest))
                 .unwrap_or_else(|| self.cwd.clone())

@@ -115,10 +115,11 @@ impl App {
             KeyCode::Char('r' | 'R') => Comando::AskRename,
             KeyCode::Char('g') => Comando::AskGoto,
             KeyCode::Char(':') => Comando::AskCommand,
+            KeyCode::Char('/') => Comando::AskArtexCommand,
             KeyCode::Char('d') => Comando::AskDelete,
             KeyCode::Char('z') => Comando::AskArchive,
 
-            KeyCode::Char(' ' | 'f' | 'F') => Comando::Mark(Mark::Select),
+            KeyCode::Char(' ') => Comando::Mark(Mark::Select),
             KeyCode::Char('C') => Comando::Mark(Mark::Copy),
             KeyCode::Char('X') => Comando::Mark(Mark::Cut),
             KeyCode::Char('D') => Comando::Mark(Mark::Delete),

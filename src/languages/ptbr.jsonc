@@ -86,7 +86,8 @@
         "goto": "Caminhar para: ",
         "confirm_delete_many": "Deletar {} itens marcados?",
         "confirm_delete_one": "Deletar \"{}\"?",
-        "run": "Comando : "
+        "run": "Comando : ",
+        "Artexcomand": "Rodar Comanando-Artex : "
     },
 
     // ---------------------------------------------------- mensagens de status

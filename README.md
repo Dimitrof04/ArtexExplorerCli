@@ -145,8 +145,23 @@ ArtexExplorer /path/to/directory
 | **:** | Run command |
 | **U** | Update ArtexExplorer |
 | **G** | go to a folder | `(cd)` |
+| **/** | Execute Comand From **ArtexExplorer** |
 | **Shift + G** | Open the partition menu |
 
+## ArtexCommands
+| Commando | Descricao |
+| **Gotodir** | Ir pra uma pasta |
+| **Runcommand** | Rodar um comando |
+| **New** | Criar uma intem |
+| **Rename** | Renomear um intem |
+| **Delete** | Deletar um intem |
+| `Reload` | ??? (desconhecido) |
+| **Hidden** | Trocar a visibilidade de Intem escondidos |
+| **Disks** | Mostra Menu de Discos / Particoes |
+| **Lang** | Mostra Menu de liguagens disponiveis |
+| **Update** | Mostra Menu de instalacao ou atualizacao |
+| **open-releases** | Abrir a pagina de relese no navegador |
+> Os ArtexCommands aceita letras `MAIUSCULAS` e `minusculas`
 ## Configs
 > Full guide on the wiki: [Config.ini]()
 
@@ -209,8 +224,6 @@ ArtexExplorer /path/to/directory
 | **type** | `Intens` | Is a folder or a File |
 | **path** | `Intens` | The path to the folder |
 | --- | **Misc** | Misc Flags |
-| **OS** | `Misc` | Your **OS(Operating System)** |
-| **PType** | `Misc` | Your **Processor type** |
 | **username** | `Misc` | Your **username** |
 | **version** | `Misc` | The **version** of Artex Explorer |
 | **dps** | `Misc` | Shows how many `dps (drawings per second)` are being generated |
@@ -222,15 +235,17 @@ ArtexExplorer /path/to/directory
 | **mm** | `Time` | The current **month** |
 | **yy** | `Time` | The current **year** |
 | --- | **System** | System Flags |
-| **Cpu** | `System` | Exibe o quanto de CPU está sendo usado no momento. |
-| **CpuMax** | `System` | Exibe o limite máximo de CPU disponível. |
-| **Ram** | `System` | Exibe o quanto de memória RAM está sendo usada no momento (ex: `5.3g`). |
-| **RamMax** | `System` | Exibe o limite máximo de memória RAM disponível (ex: `16gb`). |
-| **Ssd** | `System` | Exibe o quanto de espaço do SSD está sendo usado no momento. |
-| **SsdMx** | `System` | Exibe o limite máximo de espaço disponível no SSD |
-| **Thr** | `System` | Exibe quantas threads existem no sistema |
-| **Ps** | `System` | Exibe quantos processos estão em execução |
-| **Cores** | `System` | Exibe quantos núcleos o processador tem |
+| **OS** | `System` | Your **OS (Operating System)** |
+| **Cpu** | `System` | Displays the amount of CPU currently in use. |
+| **CpuMax** | `System` | Displays the maximum available CPU limit. |
+| **Ram** | `System` | Displays the amount of RAM currently in use (e.g., `5.3g`). |
+| **RamMax** | `System` | Displays the maximum available RAM limit (e.g., `16gb`). |
+| **Ssd** | `System` | Displays the amount of SSD space currently in use. |
+| **SsdMx** | `System` | Displays the maximum available SSD space limit. |
+| **Thr** | `System` | Displays the number of threads in the system. |
+| **PType** | `System` | Your **processor type**. |
+| **Ps** | `System` | Displays the number of running processes. |
+| **Cores** | `System` | Displays the number of processor cores. |
 | --- | **Disk** | Disk Flags `Use only in the partition menu` |
 | **free** | `Disk` | Available space |
 | **total** | `Disk` | Total storage capacity |

@@ -221,6 +221,16 @@ ArtexExplorer /path/to/directory
 | **dd** | `Time` | The current **day** |
 | **mm** | `Time` | The current **month** |
 | **yy** | `Time` | The current **year** |
+| --- | **System** | System Flags |
+| **Cpu** | `System` | Exibe o quanto de CPU está sendo usado no momento. |
+| **CpuMax** | `System` | Exibe o limite máximo de CPU disponível. |
+| **Ram** | `System` | Exibe o quanto de memória RAM está sendo usada no momento (ex: `5.3g`). |
+| **RamMax** | `System` | Exibe o limite máximo de memória RAM disponível (ex: `16gb`). |
+| **Ssd** | `System` | Exibe o quanto de espaço do SSD está sendo usado no momento. |
+| **SsdMx** | `System` | Exibe o limite máximo de espaço disponível no SSD |
+| **Thr** | `System` | Exibe quantas threads existem no sistema |
+| **Ps** | `System` | Exibe quantos processos estão em execução |
+| **Cores** | `System` | Exibe quantos núcleos o processador tem |
 | --- | **Disk** | Disk Flags `Use only in the partition menu` |
 | **free** | `Disk` | Available space |
 | **total** | `Disk` | Total storage capacity |
@@ -236,9 +246,13 @@ ArtexExplorer /path/to/directory
 ## Tags Flags
 | Flag | Description |
 | --- | --- |
-| `<L>` | Move the text to the left `(this doesn't work, as the text already starts on the left)` |
+| **\<L\>** | Move the text to the left `(this doesn't work, as the text already starts on the left)` |
 | **\<C\>** | Center the rest of the text |
 | **\<R\>** | Move the text to the right |
+| **\<n\>** | Aplica formatação de texto normal. |
+| **\<S\>** | Aplica formatação em **negrito**. |
+| **\<~\>** | Aplica formatação <u>sublinhada</u>. |
+| **\<i\>** | Aplica formatação em *itálico*. |
 
 #### ! It is not possible to use the `<L>`, `<C>`, and `<R>` tags in the Topbar and Bottombar
 #### ! ArtexExplorer throws an error after you center the text, following an alignment to either the right or the left.
@@ -248,9 +262,9 @@ ArtexExplorer /path/to/directory
 ### Config File
 #### - **Linux/Termux:** `~/.config/ArtexExplorer/Config.ini`
 #### - **Windows:** `%LOCALAPPDATA%\ArtexExplorer\Config.ini`
-#### - **macOS:** `~/Library/Application Support/ArtexExplorer/Config.ini`
+#### - **macOS:** `~/Library/Application Su/ArtexExplorer/Config.ini`
 ### Fan Languages
-> How to create and translate: [Fan Languages]()
+> How to create and translate: [Fan Languages](https://github.com/Dimitrof04/ArtexExplorerCli/wiki/Fan_lang)
 
 #### - **Linux/Termux:** `~/.config/ArtexExplorer/Fan_Languages/`
 #### - **Windows:** `%LOCALAPPDATA%\ArtexExplorer\Fan_Languages\`

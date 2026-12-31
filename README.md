@@ -8,6 +8,8 @@
 
 **Accepts fan-made languages**
 
+[![Showing ArtexExplorerCli](https://youtube.com)](https://www.youtube.com/watch?v=e1ZhJCaBHBA)
+
 # Summary
 ### [**1** ~ Themes](#themes)
 ### [**2** ~ Dowload](#download--clickhere)

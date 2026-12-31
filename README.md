@@ -84,31 +84,6 @@ TextColor = #b80808
 [File]
 format = format = "{Fname} <R> {$Intens + Presents} {size} {date} {bar}{%%}"
 ```
-## **New Year 2027**
-<img src=src/assents/NewYear2027.png></img>
-```ini
-[General]
-Maxfloat = 2 # ex | 1 = 2.1 | 2 = 2.11 | 3 = 2.111
-Corner = + # +----+ (is top bar)
-selected = > # * file.exemple
-multpliselected = ✺
-BarFill = ✦
-BarEmpty = ~
-BarWidth = 5
-[TopBar]
-Left = "{path}"
-Center = "<S> ~ HAPPY NEW YEAR!!! {username} ~ <n>" # uncomment to enable center
-Right = "{selected}/{total}" 
-[BottomBar]
-Center = "<S> ~~✦ Welcome to 2027 ✦~~ <n>"
-[Normal]
-TextColor = #a05ecb
-[Selected]
-Background = #000000
-TextColor = #6a00ff
-[File]
-format = "{index} {Fname} \<R\> {size} {$Intens + Firework} ✦{bar}✦"
-```
 ## **My Config**
 <img src=src/assents/@Dimitrof04Config.PNG></img>
 ```ini
@@ -129,7 +104,7 @@ Right = "{version}"
 TextColor = #e600ff
 Background = #ffffff
 [Selected]
-Background = #000000
+Background = #f88bf8
 TextColor = #ee00ff
 [File]
 format = "{index} {Fname} <R> {$Intens} {size} {date} {bar}{%%}"

@@ -1,0 +1,119 @@
+{
+    "meta": {
+        "name": "한국어 (대한민국)",
+        "code": "kokr",
+        "Identifier": "AI-Powered Self-Translation"
+    },
+    "help": [
+        "W/⬆ 위로 S/⬇ 아래로 O/Enter 열기 R 이름 바꾸기 N 새 파일",
+        "C 복사 X 잘라내기 V 붙여넣기 D 삭제 Space 선택",
+        "Esc ArtexExplorer 종료 또는 선택 해제"
+    ],
+    "ui": {
+        "type": {
+            "parent": "상위",
+            "folder": "폴더",
+            "file": "파일"
+        },
+        "hidden": {
+            "yes": "숨김",
+            "no": "표시"
+        },
+        "items": "{}개",
+        "confirm": "{} (y/n)",
+        "lists": "[복사:{} 잘라내기:{} 삭제:{}] {}",
+        "menu_hint": "W/S 또는 화살표 이동 | Enter/O 선택 | 1-9 단축키 | Esc 취소",
+        "output": {
+            "running": "실행 중 · Esc 취소",
+            "ok": "ok",
+            "exit": "코드 {}로 종료됨",
+            "cancelled": "취소됨",
+            "hint_done": "Esc/q/Enter 닫기 | 화살표/PgUp/PgDn 스크롤"
+        },
+        "selected": "선택된 항목"
+    },
+    "menu": {
+        "run": "실행",
+        "unpack": "여기에 압축 풀기 (폴더 생성)",
+        "open_system": "시스템 기본 프로그램으로 열기",
+        "open_nano": "nano에서 열기",
+        "native_ro": "내장 편집기 — 읽기 전용",
+        "native_rw": "내장 편집기 — 읽기+쓰기 (보기 및 편집)",
+        "open_title": "\"{}\" 열기",
+        "disk_title": "파티션 열기 : ",
+        "archive_title": "\"{}\" 압축 / 풀기",
+        "pack_zip": ".zip으로 압축",
+        "pack_targz": ".tar.gz로 압축",
+        "language_title": "언어 - 팬 번역 폴더: {}",
+        "Identifier": "알 수 없는 제공자",
+        "UpdTitle": "업데이트",
+        "UpdGitPull": "git pull로 업데이트",
+        "UpdDowload": "새 버전 다운로드 (Releases 페이지)",
+        "Install": "설치",
+        "DowloadNewVersion": "새 버전 다운로드",
+        "CloseMenu": "메뉴 닫기",
+        "RestartProgam": "프로그램 닫기",
+        "ContinueUse": "계속 사용",
+        "UpdAvailable": "새 버전을 사용할 수 있습니다"
+    },
+    "prompt": {
+        "new": "새로 만들기 (폴더는 끝에 / 입력): ",
+        "rename": "새 이름: ",
+        "goto": "이동: ",
+        "confirm_delete_many": "표시된 {}개 항목을 삭제하시겠습니까?",
+        "confirm_delete_one": "\"{}\"을(를) 삭제하시겠습니까?",
+        "run": "명령 실행 : ",
+        "Artexcomand": "ArtexCommand 실행 : "
+    },
+    "status": {
+        "ok": {
+            "renamed": "이름이 변경되었습니다",
+            "created": "생성되었습니다",
+            "created_hidden": "생성됨 (숨김: H를 눌러 표시)",
+            "deleted": "{}개 항목 삭제됨",
+            "pasted": "붙여넣기 완료: {}개 복사, {}개 이동",
+            "opening_default": "기본 프로그램으로 여는 중…",
+            "nano_closed": "nano가 닫혔습니다",
+            "program_started": "프로그램이 시작되었습니다",
+            "packed": "생성됨: {} ({})",
+            "unpacked": "압축 해제 위치: {}",
+            "language_changed": "언어: {} (영구 적용: Config.ini에 Language = {})",
+            "command_done": "명령이 실행되었습니다"
+        },
+        "info": {
+            "busy": "이미 실행 중인 작업이 있습니다",
+            "working": "{}…",
+            "packing": "{}(으)로 압축 중",
+            "unpacking": "압축 푸는 중",
+            "nothing_to_paste": "붙여넣을 항목이 없습니다 (복사 및 잘라내기 목록이 비어 있음)",
+            "cancelled": "취소됨",
+            "hidden_shown": "숨김 파일 표시 중",
+            "hidden_hidden": "숨김 파일 가리는 중",
+            "delete_marked": "삭제 표시됨 ({})",
+            "delete_unmarked": "표시 해제됨 ({})",
+            "copylist_one": "복사 목록 = 1개 항목",
+            "movelist_one": "잘라내기 목록 = 1개 항목",
+            "copylist_added": "복사 목록에 추가됨",
+            "copylist_removed": "복사 목록에서 제거됨",
+            "movelist_added": "잘라내기 목록에 추가됨",
+            "movelist_removed": "잘라내기 목록에서 제거됨",
+            "press_enter": "[돌아가려면 Enter를 누르세요]"
+        },
+        "error": {
+            "generic": "오류: {}",
+            "not_a_folder": "폴더가 아닙니다",
+            "read_dir": "폴더 읽기 오류: {}",
+            "no_access": "접근 권한 없음: {}",
+            "config_fallback": "기본 설정 사용 (불러오기 실패): {}",
+            "open_failed": "열 수 없습니다: {}",
+            "nano": "nano 오류: {}",
+            "terminal": "터미널 오류: {}",
+            "editor": "편집기: {}",
+            "run": "실행 오류: {}",
+            "deleted_with_errors": "{}개 삭제됨, {}개 오류: {}",
+            "pasted_with_errors": "{}개 복사, {}개 이동; 오류: {}",
+            "language": "언어를 변경할 수 없습니다: {}",
+            "command_exit": "명령이 코드 {}(으)로 종료되었습니다"
+        }
+    }
+}

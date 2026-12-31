@@ -18,7 +18,8 @@
 ### [**7** ~ ALL Flags](#to-see-the-formated-flags-please-visit-our-documentation-wiki)
 ### [**8** ~ Location Files](#location-files)
 ### [**9** ~ Alerts ](#alerts)
-### [**10** ~ License ](#license)
+### [**10** ~ Official Languages](#official-languages)
+### [**11** ~ License ](#license)
 
 > ![NOTE]
 > "Intem" means that the object in question can be a folder, subfolder, or file.
@@ -81,7 +82,32 @@ TextColor = #8bff59
 Background = #ffffff
 TextColor = #b80808
 [File]
-format = format = "{Fname} {$Intens + Presents} {size} {date} {bar}{%%}"
+format = format = "{Fname} <R> {$Intens + Presents} {size} {date} {bar}{%%}"
+```
+## **New Year 2027**
+<img src=src/assents/NewYear2027.png></img>
+```ini
+[General]
+Maxfloat = 2 # ex | 1 = 2.1 | 2 = 2.11 | 3 = 2.111
+Corner = + # +----+ (is top bar)
+selected = > # * file.exemple
+multpliselected = ✺
+BarFill = ✦
+BarEmpty = ~
+BarWidth = 5
+[TopBar]
+Left = "{path}"
+Center = "<S> ~ HAPPY NEW YEAR!!! {username} ~ <n>" # uncomment to enable center
+Right = "{selected}/{total}" 
+[BottomBar]
+Center = "<S> ~~✦ Welcome to 2027 ✦~~ <n>"
+[Normal]
+TextColor = #a05ecb
+[Selected]
+Background = #000000
+TextColor = #6a00ff
+[File]
+format = "{index} {Fname} \<R\> {size} {$Intens + Firework} ✦{bar}✦"
 ```
 ## **My Config**
 <img src=src/assents/@Dimitrof04Config.PNG></img>
@@ -106,7 +132,7 @@ Background = #ffffff
 Background = #000000
 TextColor = #ee00ff
 [File]
-format = "{index} {Fname} {$Intens} {size} {date} {bar}{%%}"
+format = "{index} {Fname} <R> {$Intens} {size} {date} {bar}{%%}"
 ```
 
 # [Download : **ClickHere**](https://github.com/Dimitrof04/ArtexExplorerCli/releases/)
@@ -137,7 +163,6 @@ ArtexExplorer /path/to/directory
 # [Firts Steps](https://github.com/Dimitrof04/ArtexExplorerCli/wiki/FirstSteps)
 
 # Keysbinds
-
 | Key | action |
 | --- | --- |
 | **W/UP** | Go up |
@@ -160,9 +185,14 @@ ArtexExplorer /path/to/directory
 | **L** | Opens the language menu |
 | **:** | Run command |
 | **U** | Update ArtexExplorer |
-| **G** | go to a folder | `(cd)` |
+| **G** | go to a folder : `(cd)` |
 | **/** | Execute Comand From **ArtexExplorer** |
 | **Shift + G** | Open the partition menu |
+| **Tab/⮕** | AutoCompleted |
+| **Ctrl+S** | Save a file in the editor |
+| **Ctrl+C** | Exit **ArtexExplorer** immediately |
+
+### [All the keys are on this page](https://github.com/Dimitrof04/ArtexExplorerCli/wiki/Keys)
 
 ## ArtexCommands
 | Commando | Descricao |
@@ -226,6 +256,8 @@ ArtexExplorer /path/to/directory
 
 # Alerts
 
+## DONT USE PLEASE DO NOT USE **CAPS LOCK** WITHIN **ARTEXEXPLORERCLI**
+
 ## `This is the alpha version; expect glitches and bugs`
 
 ## **ArtexExplorer** does not yet recognize **100%** of the `flags, configs, and keys`
@@ -233,6 +265,24 @@ ArtexExplorer /path/to/directory
 ## Sorry Mac users :( | I will try to bring support for Mac soon `In the current version, ArtexExplorer works on MacOS, but some important functions may fail`
 
 ## Perhaps ArtexExplorer does not yet support a transparent background for your terminal (though this is a very rare occurrence).
+
+# Official Languages
+
+| Language | Code |
+| --- | --- |
+| **Portuguese (Brazil)** | `ptbr` |
+| **Portuguese (Portugal)** | `ptpt` |
+| **English (United States)** | `enus` |
+| **English (United Kingdom)** | `engb` |
+| **German (Germany)** | `dede` |
+| **Spanish (Spain)** | `eses` |
+| **French (France)** | `frfr` |
+| **Italian (Italy)** | `itit` |
+| **Chinese (Simplified)** | `zhcn` |
+| **Japanese** | `jajp` |
+| **Korean** | `kokr` |
+| **Russian** | `ruru` |
+| **Polish (Russian)** | `plpl` |
 
 # License
 

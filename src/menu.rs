@@ -11,6 +11,30 @@ use crate::{
     lang, open, update, util,
 };
 
+/// O que fazer quando o destino já existe.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Conflict {
+    Copy,
+    CopyAll,
+    Replace,
+    ReplaceAll,
+}
+
+/// Colagem em andamento; viaja dentro do Comando enquanto o menu está aberto.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PasteJob {
+    /// (origem, é recortar?)
+    pub queue: Vec<(PathBuf, bool)>,
+    /// Quantidade inicial de itens selecionados para colar.
+    pub total_items: usize,
+    pub dest: PathBuf,
+    /// Escolha "para todos", se já houve.
+    pub all: Option<Conflict>,
+    pub copied: usize,
+    pub moved: usize,
+    pub errs: Vec<String>,
+}
+
 pub struct Item {
     pub label: String,
     pub action: Comando,
@@ -217,4 +241,57 @@ pub fn language_menu() -> Menu {
         .map(|d| d.display().to_string())
         .unwrap_or_else(|| "?".into());
     Menu::new(lang::tf("menu.language_title", &[&dir]), items, sel)
+}
+
+pub fn find_scope_menu(query: &str) -> Menu {
+    let items = vec![
+        Item {
+            label: lang::t("menu.find_children").into(),
+            action: Comando::FindIn(query.to_string(), false),
+        },
+        Item {
+            label: lang::t("menu.find_descendants").into(),
+            action: Comando::FindIn(query.to_string(), true),
+        },
+    ];
+    Menu::new(lang::tf("menu.find_scope_title", &[&query]), items, 0)
+}
+
+pub fn find_results_menu(query: &str, root: &Path, results: Vec<(PathBuf, bool)>) -> Menu {
+    let count = results.len().to_string();
+    let items = results
+        .into_iter()
+        .map(|(path, is_dir)| {
+            let rel = path.strip_prefix(root).unwrap_or(&path);
+            let mut label = rel.display().to_string();
+            if is_dir {
+                label.push('/');
+            }
+            Item {
+                label,
+                action: Comando::Reveal(path),
+            }
+        })
+        .collect();
+    Menu::new(lang::tf("menu.find_results_title", &[&query, &count]), items, 0)
+}
+
+/// Menu do V quando já existe um item com o mesmo nome no destino.
+pub fn paste_conflict_menu(name: &str, job: PasteJob) -> Menu {
+    let mut choices = vec![("menu.paste_copy", Conflict::Copy)];
+    if job.total_items > 1 {
+        choices.push(("menu.paste_copy_all", Conflict::CopyAll));
+    }
+    choices.push(("menu.paste_replace", Conflict::Replace));
+    if job.total_items > 1 {
+        choices.push(("menu.paste_replace_all", Conflict::ReplaceAll));
+    }
+    let items = choices
+        .into_iter()
+        .map(|(key, choice)| Item {
+            label: lang::t(key).into(),
+            action: Comando::PasteConflict(job.clone(), choice),
+        })
+        .collect();
+    Menu::new(lang::tf("menu.paste_title", &[&name]), items, 0)
 }

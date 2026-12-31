@@ -1,0 +1,119 @@
+{
+    "meta": {
+        "name": "简体中文 (中国)",
+        "code": "zhcn",
+        "Identifier": "AI-Powered Self-Translation"
+    },
+    "help": [
+        "W/⬆ 上移 S/⬇ 下移 O/Enter 打开 R 重命名 N 新建文件",
+        "C 复制 X 剪切 V 粘贴 D 删除 空格 选中",
+        "Esc 退出 ArtexExplorer 或清除选择"
+    ],
+    "ui": {
+        "type": {
+            "parent": "上级",
+            "folder": "文件夹",
+            "file": "文件"
+        },
+        "hidden": {
+            "yes": "隐藏",
+            "no": "可见"
+        },
+        "items": "{}项",
+        "confirm": "{} (y/n)",
+        "lists": "[复制:{} 剪切:{} 删除:{}] {}",
+        "menu_hint": "W/S 或方向键移动 | Enter/O 选择 | 1-9 快捷键 | Esc 取消",
+        "output": {
+            "running": "运行中 · Esc 取消",
+            "ok": "ok",
+            "exit": "已退出，代码 {}",
+            "cancelled": "已取消",
+            "hint_done": "Esc/q/Enter 关闭 | 方向键/PgUp/PgDn 滚动"
+        },
+        "selected": "已选项目"
+    },
+    "menu": {
+        "run": "运行",
+        "unpack": "解压到此处（创建文件夹）",
+        "open_system": "使用系统默认程序打开",
+        "open_nano": "在 nano 中打开",
+        "native_ro": "内置编辑器 — 只读",
+        "native_rw": "内置编辑器 — 读写（查看和编辑）",
+        "open_title": "打开 \"{}\"",
+        "disk_title": "打开分区 : ",
+        "archive_title": "打包 / 解压 \"{}\"",
+        "pack_zip": "打包为 .zip",
+        "pack_targz": "打包为 .tar.gz",
+        "language_title": "语言 - 粉丝翻译文件夹: {}",
+        "Identifier": "未知提供者",
+        "UpdTitle": "更新",
+        "UpdGitPull": "使用 git pull 更新",
+        "UpdDowload": "下载新版本（Releases 页面）",
+        "Install": "安装",
+        "DowloadNewVersion": "下载新版本",
+        "CloseMenu": "关闭菜单",
+        "RestartProgam": "关闭程序",
+        "ContinueUse": "继续使用",
+        "UpdAvailable": "有新版本可用"
+    },
+    "prompt": {
+        "new": "新建（以 / 结尾创建文件夹）: ",
+        "rename": "重命名为: ",
+        "goto": "前往: ",
+        "confirm_delete_many": "删除 {} 个已标记项目？",
+        "confirm_delete_one": "删除 \"{}\"？",
+        "run": "运行命令 : ",
+        "Artexcomand": "运行 ArtexCommand : "
+    },
+    "status": {
+        "ok": {
+            "renamed": "已重命名",
+            "created": "已创建",
+            "created_hidden": "已创建（隐藏：按 H 显示）",
+            "deleted": "已删除 {} 项",
+            "pasted": "已粘贴：复制 {} 项，移动 {} 项",
+            "opening_default": "正在使用默认程序打开…",
+            "nano_closed": "nano 已关闭",
+            "program_started": "程序已启动",
+            "packed": "已创建：{} ({})",
+            "unpacked": "已解压到：{}",
+            "language_changed": "语言：{}（永久生效请在 Config.ini 中设置 Language = {}）",
+            "command_done": "命令已执行"
+        },
+        "info": {
+            "busy": "已有任务正在运行",
+            "working": "{}…",
+            "packing": "正在打包到 {}",
+            "unpacking": "正在解压",
+            "nothing_to_paste": "没有可粘贴的内容（复制和剪切列表为空）",
+            "cancelled": "已取消",
+            "hidden_shown": "显示隐藏文件",
+            "hidden_hidden": "隐藏隐藏文件",
+            "delete_marked": "已标记删除 ({})",
+            "delete_unmarked": "已取消标记 ({})",
+            "copylist_one": "复制列表 = 1 项",
+            "movelist_one": "剪切列表 = 1 项",
+            "copylist_added": "已添加到复制列表",
+            "copylist_removed": "已从复制列表移除",
+            "movelist_added": "已添加到剪切列表",
+            "movelist_removed": "已从剪切列表移除",
+            "press_enter": "[按 Enter 返回]"
+        },
+        "error": {
+            "generic": "错误：{}",
+            "not_a_folder": "不是文件夹",
+            "read_dir": "读取文件夹出错：{}",
+            "no_access": "无权限访问：{}",
+            "config_fallback": "使用默认配置（加载失败）：{}",
+            "open_failed": "无法打开：{}",
+            "nano": "nano 错误：{}",
+            "terminal": "终端错误：{}",
+            "editor": "编辑器：{}",
+            "run": "运行出错：{}",
+            "deleted_with_errors": "已删除 {} 项，{} 个错误：{}",
+            "pasted_with_errors": "复制 {} 项，移动 {} 项；错误：{}",
+            "language": "无法更改语言：{}",
+            "command_exit": "命令结束，退出代码 {}"
+        }
+    }
+}

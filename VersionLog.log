@@ -65,3 +65,12 @@
 + System flags
 + Text Style
 + Translate Languages (Before 87% > Afeter 100%)
+
+-- A1.3.5
++ Fix Output (Emulate a terminal within the ArtexExplorer window)
++ Add more Languages (ptpt,engbm,zhcn,jajp,kokr,ruru,plpl)
++ Find Fuction
++ Optimize file function flow
++ Paste Menu
++ Fix C,X,etc... keys
++ gotodir start clear

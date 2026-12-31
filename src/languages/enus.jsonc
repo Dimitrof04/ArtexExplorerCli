@@ -65,7 +65,16 @@
         "CloseMenu": "Close menu",
         "RestartProgam": "Close program",
         "ContinueUse": "Continue using",
-        "UpdAvailable": "A new version is available"
+        "UpdAvailable": "A new version is available",
+        "find_scope_title": "Find \"{}\"",
+        "find_children": "Children only (current folder)",
+        "find_descendants": "Descendants (include subfolders)",
+        "find_results_title": "Results for \"{}\" ({})",
+        "paste_title": "\"{}\" already exists",
+        "paste_copy": "Keep both (create a .copy)",
+        "paste_copy_all": "Keep both (for all)",
+        "paste_replace": "Replace",
+        "paste_replace_all": "Replace (for all)"
     },
     // ---------------------------------------------------- prompts / input fields
     "prompt": {
@@ -75,7 +84,8 @@
         "confirm_delete_many": "Delete {} marked items?",
         "confirm_delete_one": "Delete \"{}\"?",
         "run": "Run command : ",
-        "Artexcomand": "Run ArtexCommand : "
+        "Artexcomand": "Run ArtexCommand : ",
+        "find": "Find file: "
     },
     // ---------------------------------------------------- status messages
     "status": {
@@ -110,7 +120,8 @@
             "copylist_removed": "Removed from copy list",
             "movelist_added": "Added to cut list",
             "movelist_removed": "Removed from cut list",
-            "press_enter": "[Press Enter to Go Back]"
+            "press_enter": "[Press Enter to Go Back]",
+            "find_none": "No files found for \"{}\""
         },
         "error": {
             "generic": "Error: {}",

@@ -2,7 +2,7 @@
 
 use std::path::PathBuf;
 
-use crate::{command::Comando, editor::Editor, input::LineInput, menu::Menu, shell::Output};
+use crate::{command::Comando, editor::Editor, input::LineInput, menu::Menu, term::Term};
 
 #[derive(Clone, Copy, PartialEq)]
 pub enum Mark {
@@ -36,5 +36,5 @@ pub enum Mode {
     },
     Menu(Menu),
     Editor(Box<Editor>),
-    Output(Box<Output>),
+    Output(Box<Term>),
 }

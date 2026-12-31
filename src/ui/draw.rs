@@ -18,16 +18,7 @@ use super::bar::{BarContext, render_bar};
 use super::layout::split_alignment;
 use super::list::list_rows;
 use super::menu::menu_rows;
-use super::output::output_rows;
-
-/// Imprime uma linha do corpo. A saída de comandos vai crua, sem interpretar tags.
-fn print_row(out: &mut impl Write, line: &str, tags: bool, w: usize) -> io::Result<()> {
-    if tags {
-        print_tagged(out, line, w)
-    } else {
-        queue!(out, Print(line))
-    }
-}
+use super::output::{draw_output, show_cursor};
 
 pub fn draw(app: &mut App, out: &mut impl Write) -> io::Result<()> {
     let (tw, th) = terminal::size()?;
@@ -74,15 +65,24 @@ pub fn draw(app: &mut App, out: &mut impl Write) -> io::Result<()> {
     // ---- corpo
     let mut rows = match &app.mode {
         Mode::Menu(m) => menu_rows(m, inner, theme.selected_char),
-        Mode::Output(o) => output_rows(o, inner, visible),
+        Mode::Output(_) => Vec::new(), // o terminal é desenhado à parte
         _ => list_rows(app, visible, w, &theme),
     };
     rows.truncate(visible);
-    let tags = !matches!(app.mode, Mode::Output(_));
     let blank = format!("|{}|", " ".repeat(inner));
     let has_custom_selected = theme.selected_bg.is_some() || theme.selected_fg.is_some();
 
-    for row in 0..visible {
+    // na saída de comando o laço abaixo é pulado
+    let body = if let Mode::Output(term) = &app.mode {
+        // ArtexColorOutput = 0 -> cores do próprio comando
+        let colored = theme.artex_color_output == 0;
+        draw_output(out, term, &theme, inner, visible, colored)?;
+        0
+    } else {
+        visible
+    };
+
+    for row in 0..body {
         queue!(
             out,
             MoveTo(0, (row + 1) as u16),
@@ -92,16 +92,16 @@ pub fn draw(app: &mut App, out: &mut impl Write) -> io::Result<()> {
             Some((line, true)) => {
                 if has_custom_selected {
                     apply_colors(out, theme.selected_bg, theme.selected_fg)?;
-                    print_row(out, line, tags, w)?;
+                    print_tagged(out, line, w)?;
                     queue!(out, ResetColor)?;
                     apply_normal(out, &theme)?;
                 } else {
                     queue!(out, SetAttribute(Attribute::Reverse))?;
-                    print_row(out, line, tags, w)?;
+                    print_tagged(out, line, w)?;
                     queue!(out, SetAttribute(Attribute::Reset))?;
                 }
             }
-            Some((line, false)) => print_row(out, line, tags, w)?,
+            Some((line, false)) => print_tagged(out, line, w)?,
             None => queue!(out, Print(&blank))?,
         }
     }
@@ -162,5 +162,8 @@ pub fn draw(app: &mut App, out: &mut impl Write) -> io::Result<()> {
         draw_input(out, &theme, prompt, line, w, yb + 1 + help_rows as u16)?;
     }
     queue!(out, SetAttribute(Attribute::Reset), ResetColor)?;
+    if let Mode::Output(term) = &app.mode {
+        show_cursor(out, term)?;
+    }
     Ok(())
 }

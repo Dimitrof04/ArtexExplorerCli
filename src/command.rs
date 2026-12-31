@@ -20,7 +20,11 @@ pub enum Comando {
     Clipboard(Mark), // c / x
 
     // arquivos
+    Find(String),
+    FindIn(String, bool), // nome, true = descendentes (recursivo)
+    Reveal(PathBuf),
     Paste,
+    PasteConflict(crate::menu::PasteJob, crate::menu::Conflict),
     Delete(Vec<PathBuf>),
     Rename(PathBuf, String), // item, nome novo
     New(String),
@@ -28,6 +32,7 @@ pub enum Comando {
     ExecuteCommand(String),
 
     // abrir prompts e confirmações
+    AskFind,
     AskNew,
     AskRename,
     AskGoto,
@@ -63,6 +68,7 @@ impl Comando {
             Comando::GotoDir(_) => Comando::GotoDir(text),
             Comando::Rename(path, _) => Comando::Rename(path, text),
             Comando::New(_) => Comando::New(text),
+            Comando::Find(_) => Comando::Find(text),
             Comando::RunCommand(_) => Comando::RunCommand(text),
             Comando::ExecuteCommand(_) => Comando::ExecuteCommand(text),
             other => other,
@@ -74,19 +80,39 @@ type Criar = fn(&str) -> Comando;
 
 /// Nome digitado -> comando. Os nomes ficam em minúsculas.
 pub const COMANDOS_USUARIO: &[(&str, Criar)] = &[
+    ("askgotodir", |a| if a.is_empty() { Comando::AskGoto } else { Comando::GotoDir(a.into()) }),
+    ("askruncommand", |a| if a.is_empty() { Comando::AskCommand } else { Comando::RunCommand(a.into()) }),
+    ("asknew", |a| if a.is_empty() { Comando::AskNew } else { Comando::New(a.into()) }),
+    ("askrename", |_| Comando::AskRename),
+    ("askdelete", |_| Comando::AskDelete), // mantém a confirmação
+    ("askfind", |_| Comando::AskFind),
+    ("find", |a| if a.is_empty() { Comando::AskFind } else { Comando::Find(a.into()) }),
     ("gotodir", |a| if a.is_empty() { Comando::AskGoto } else { Comando::GotoDir(a.into()) }),
     ("runcommand", |a| if a.is_empty() { Comando::AskCommand } else { Comando::RunCommand(a.into()) }),
     ("new", |a| if a.is_empty() { Comando::AskNew } else { Comando::New(a.into()) }),
-    ("rename", |_| Comando::AskRename),
-    ("delete", |_| Comando::AskDelete), // mantém a confirmação
+    ("rename", |a| {
+        if a.is_empty() {
+            Comando::AskRename
+        } else if let Some((old, new)) = a.split_once(' ') {
+            Comando::Rename(PathBuf::from(old), new.trim().into())
+        } else {
+            Comando::Rename(PathBuf::new(), a.into())
+        }
+    }),
+    ("delete", |a| {
+        if a.is_empty() {
+            Comando::AskDelete
+        } else {
+            Comando::Delete(vec![PathBuf::from(a)])
+        }
+    }),
     ("reload", |_| Comando::Reload),
     ("hidden", |_| Comando::ToggleHidden),
     ("disks", |_| Comando::OpenDisks),
     ("lang", |_| Comando::OpenLanguages),
-    ("update", |_| Comando::OpenUpdate),
-    ("open-releases", |_| {
-        Comando::System(update::RELEASES_URL.into())
-    }),
+    ("open-update-menu", |_| Comando::OpenUpdate),
+    ("update", |_| Comando::UpdInstall),
+    ("open-releases", |_| Comando::UpdDowload),
 ];
 
 impl Comando {
@@ -98,5 +124,17 @@ impl Comando {
             .iter()
             .find(|(n, _)| *n == nome)
             .map(|(_, criar)| criar(args.trim()))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Comando;
+
+    #[test]
+    fn parses_find_with_and_without_name() {
+        assert!(matches!(Comando::parse("Find Pitou"), Some(Comando::Find(n)) if n == "Pitou"));
+        assert!(matches!(Comando::parse("find .md"), Some(Comando::Find(n)) if n == ".md"));
+        assert!(matches!(Comando::parse("Find"), Some(Comando::AskFind)));
     }
 }

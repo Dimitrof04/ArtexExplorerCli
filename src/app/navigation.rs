@@ -3,7 +3,7 @@
 use std::{fs, path::PathBuf};
 
 use super::{App, Entry, Mode};
-use crate::{lang, menu};
+use crate::{lang, menu, util};
 
 impl App {
     pub fn current(&self) -> Option<&Entry> {
@@ -70,8 +70,11 @@ impl App {
         };
 
         if new_path.is_dir() {
-            // opcional: resolve "..", "." e symlinks
-            self.cwd = new_path;
+            // Guarda o destino em forma absoluta e normalizada para a barra
+            // não carregar componentes relativos do caminho digitado.
+            self.cwd = fs::canonicalize(&new_path)
+                .map(util::clean_path)
+                .unwrap_or(new_path);
             self.scroll = 0;
             self.reload(None);
             self.status.clear();

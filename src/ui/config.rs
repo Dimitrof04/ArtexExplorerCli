@@ -24,6 +24,7 @@ pub(super) struct UiTheme {
     pub(super) normal_fg: Option<Color>,
     pub(super) selected_bg: Option<Color>,
     pub(super) selected_fg: Option<Color>,
+    pub(super) artex_color_output: u8,
     /// `[General] TerminalTransparancy = 1`: não pinta o fundo; usa o do terminal.
     pub(super) transparent: bool,
 }
@@ -55,6 +56,7 @@ impl UiTheme {
                 .and_then(|s| s.chars().next())
                 .unwrap_or('+'),
             show_keys: cfg.get_as::<u8>("General", "ShowKeys").unwrap_or(1) != 0,
+            artex_color_output: cfg.get_as::<u8>("General", "ArtexColorOutput").unwrap_or(0),
             max_float: cfg.get_as::<usize>("General", "Maxfloat").unwrap_or(2),
             mode: cfg.get_or("General", "Mode", "sys").to_string(),
             file_format: cfg

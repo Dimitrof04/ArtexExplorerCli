@@ -1,0 +1,119 @@
+{
+    "meta": {
+        "name": "Polski (Polska)",
+        "code": "plpl",
+        "Identifier": "AI-Powered Self-Translation"
+    },
+    "help": [
+        "W/⬆ Góra S/⬇ Dół O/Enter Otwórz R Zmień nazwę N Nowy plik",
+        "C Kopiuj X Wytnij V Wklej D Usuń Spacja Zaznacz",
+        "Esc Wyjdź z ArtexExplorer lub Wyczyść zaznaczenie"
+    ],
+    "ui": {
+        "type": {
+            "parent": "Nadrzędny",
+            "folder": "Folder",
+            "file": "Plik"
+        },
+        "hidden": {
+            "yes": "Ukryty",
+            "no": "Widoczny"
+        },
+        "items": "{}elem.",
+        "confirm": "{} (y/n)",
+        "lists": "[Kopiuj:{} Wytnij:{} Usuń:{}] {}",
+        "menu_hint": "W/S lub strzałki ruch | Enter/O wybierz | 1-9 skrót | Esc anuluj",
+        "output": {
+            "running": "działa · Esc anuluje",
+            "ok": "ok",
+            "exit": "zakończono z kodem {}",
+            "cancelled": "anulowano",
+            "hint_done": "Esc/q/Enter zamyka | strzałki/PgUp/PgDn przewijają"
+        },
+        "selected": "Zaznaczone elementy"
+    },
+    "menu": {
+        "run": "Uruchom",
+        "unpack": "Rozpakuj tutaj (tworzy folder)",
+        "open_system": "Otwórz w domyślnym programie systemu",
+        "open_nano": "Otwórz w nano",
+        "native_ro": "Wbudowany edytor — Tylko do odczytu",
+        "native_rw": "Wbudowany edytor — Odczyt+Zapis (podgląd i edycja)",
+        "open_title": "Otwórz \"{}\"",
+        "disk_title": "Otwórz partycję : ",
+        "archive_title": "Spakuj / rozpakuj \"{}\"",
+        "pack_zip": "Spakuj jako .zip",
+        "pack_targz": "Spakuj jako .tar.gz",
+        "language_title": "Język - folder tłumaczeń fanowskich: {}",
+        "Identifier": "Nieznany dostawca",
+        "UpdTitle": "Aktualizacje",
+        "UpdGitPull": "Aktualizuj przez git pull",
+        "UpdDowload": "Pobierz nową wersję (strona Releases)",
+        "Install": "Zainstaluj",
+        "DowloadNewVersion": "Pobierz nową wersję",
+        "CloseMenu": "Zamknij menu",
+        "RestartProgam": "Zamknij program",
+        "ContinueUse": "Kontynuuj używanie",
+        "UpdAvailable": "Dostępna jest nowa wersja"
+    },
+    "prompt": {
+        "new": "Nowy (zakończ /, aby utworzyć folder): ",
+        "rename": "Zmień nazwę na: ",
+        "goto": "Idź do: ",
+        "confirm_delete_many": "Usunąć {} zaznaczonych elementów?",
+        "confirm_delete_one": "Usunąć \"{}\"?",
+        "run": "Uruchom polecenie : ",
+        "Artexcomand": "Uruchom ArtexCommand : "
+    },
+    "status": {
+        "ok": {
+            "renamed": "Zmieniono nazwę",
+            "created": "Utworzono",
+            "created_hidden": "Utworzono (ukryty: naciśnij H, aby pokazać)",
+            "deleted": "Usunięto {} element(ów)",
+            "pasted": "Wklejono: {} skopiowano, {} przeniesiono",
+            "opening_default": "Otwieranie w domyślnym programie…",
+            "nano_closed": "zamknięto nano",
+            "program_started": "Uruchomiono program",
+            "packed": "Utworzono: {} ({})",
+            "unpacked": "Rozpakowano do: {}",
+            "language_changed": "Język: {} (na stałe: Language = {} w Config.ini)",
+            "command_done": "Polecenie wykonane"
+        },
+        "info": {
+            "busy": "Zadanie już trwa",
+            "working": "{}…",
+            "packing": "Pakowanie do {}",
+            "unpacking": "Rozpakowywanie",
+            "nothing_to_paste": "Nic do wklejenia (listy kopiowania i wycinania są puste)",
+            "cancelled": "Anulowano",
+            "hidden_shown": "Pokazywanie ukrytych plików",
+            "hidden_hidden": "Ukrywanie ukrytych plików",
+            "delete_marked": "Zaznaczono do usunięcia ({})",
+            "delete_unmarked": "Odznaczono ({})",
+            "copylist_one": "Lista kopiowania = 1 element",
+            "movelist_one": "Lista wycinania = 1 element",
+            "copylist_added": "Dodano do listy kopiowania",
+            "copylist_removed": "Usunięto z listy kopiowania",
+            "movelist_added": "Dodano do listy wycinania",
+            "movelist_removed": "Usunięto z listy wycinania",
+            "press_enter": "[Naciśnij Enter, aby wrócić]"
+        },
+        "error": {
+            "generic": "Błąd: {}",
+            "not_a_folder": "Nie jest folderem",
+            "read_dir": "Błąd odczytu folderu: {}",
+            "no_access": "Brak dostępu: {}",
+            "config_fallback": "Domyślna konfiguracja (błąd wczytywania): {}",
+            "open_failed": "Nie można otworzyć: {}",
+            "nano": "Błąd nano: {}",
+            "terminal": "Błąd terminala: {}",
+            "editor": "Edytor: {}",
+            "run": "Błąd uruchamiania: {}",
+            "deleted_with_errors": "Usunięto {}, {} błędów: {}",
+            "pasted_with_errors": "Skopiowano {}, przeniesiono {}; błąd: {}",
+            "language": "Nie można zmienić języka: {}",
+            "command_exit": "Polecenie zakończyło się kodem {}"
+        }
+    }
+}

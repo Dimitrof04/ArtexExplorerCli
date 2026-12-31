@@ -71,7 +71,16 @@
         "RestartProgam": "Reabrir Progama",
         "ContinueUse": "Continuar Usando",
         "CloseMenu": "Fechar",
-        "UpdAvailable": "Uma nova Versao esta disponivel"
+        "UpdAvailable": "Uma nova Versao esta disponivel",
+        "find_scope_title": "Procurar \"{}\"",
+        "find_children": "Somente filhos (pasta atual)",
+        "find_descendants": "Descendentes (incluir subpastas)",
+        "find_results_title": "Resultados para \"{}\" ({})",
+        "paste_title": "\"{}\" already exists",
+        "paste_copy": "Criar uma copia",
+        "paste_copy_all": "Criar uma copia (Pra todas)",
+        "paste_replace": "Substuir",
+        "paste_replace_all": "Substuir (Pra todas)"
     },
     // ---------------------------------------------------- perguntas / campos de digitar
     "prompt": {
@@ -81,7 +90,8 @@
         "confirm_delete_many": "Deletar {} itens marcados?",
         "confirm_delete_one": "Deletar \"{}\"?",
         "run": "Comando : ",
-        "Artexcomand": "Rodar Comanando-Artex : "
+        "Artexcomand": "Rodar Comanando-Artex : ",
+        "find": "Procurar arquivo: "
     },
     // ---------------------------------------------------- mensagens de status
     "status": {
@@ -118,7 +128,8 @@
             "copylist_removed": "Removido da copylist",
             "movelist_added": "Adicionado à movelist",
             "movelist_removed": "Removido da movelist",
-            "press_enter": "[Enter pra Voltar]"
+            "press_enter": "[Enter pra Voltar]",
+            "find_none": "Nenhum arquivo encontrado para \"{}\""
         },
         // erros
         "error": {

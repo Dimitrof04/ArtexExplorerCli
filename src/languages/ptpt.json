@@ -1,0 +1,119 @@
+{
+    "meta": {
+        "name": "Português (Portugal)",
+        "code": "ptpt",
+        "Identifier": "AI-Powered Self-Translation"
+    },
+    "help": [
+        "W/⬆ Cima S/⬇ Baixo O/Enter Abrir R Renomear N Novo Ficheiro",
+        "C Copiar X Cortar V Colar D Eliminar Espaço Selecionar",
+        "Esc Sair do ArtexExplorer ou Limpar Seleção"
+    ],
+    "ui": {
+        "type": {
+            "parent": "Pai",
+            "folder": "Pasta",
+            "file": "Ficheiro"
+        },
+        "hidden": {
+            "yes": "Oculto",
+            "no": "Visível"
+        },
+        "items": "{}itens",
+        "confirm": "{} (s/n)",
+        "lists": "[Copiar:{} Cortar:{} Eliminar:{}] {}",
+        "menu_hint": "W/S ou setas movem | Enter/O escolhe | 1-9 atalho | Esc cancela",
+        "output": {
+            "running": "em execução · Esc cancela",
+            "ok": "ok",
+            "exit": "terminou com código {}",
+            "cancelled": "cancelado",
+            "hint_done": "Esc/q/Enter fecha | setas/PgUp/PgDn deslocam"
+        },
+        "selected": "Itens Selecionados"
+    },
+    "menu": {
+        "run": "Executar",
+        "unpack": "Extrair aqui (cria uma pasta)",
+        "open_system": "Abrir com o programa predefinido do sistema",
+        "open_nano": "Abrir no nano",
+        "native_ro": "Editor integrado — Só de leitura",
+        "native_rw": "Editor integrado — Leitura+Escrita (ver e editar)",
+        "open_title": "Abrir \"{}\"",
+        "disk_title": "Abrir Partição : ",
+        "archive_title": "Empacotar / extrair \"{}\"",
+        "pack_zip": "Empacotar como .zip",
+        "pack_targz": "Empacotar como .tar.gz",
+        "language_title": "Idioma - pasta de traduções de fãs: {}",
+        "Identifier": "Fornecedor Desconhecido",
+        "UpdTitle": "Atualizações",
+        "UpdGitPull": "Atualizar com git pull",
+        "UpdDowload": "Transferir nova versão (página Releases)",
+        "Install": "Instalar",
+        "DowloadNewVersion": "Transferir nova versão",
+        "CloseMenu": "Fechar menu",
+        "RestartProgam": "Fechar programa",
+        "ContinueUse": "Continuar a utilizar",
+        "UpdAvailable": "Está disponível uma nova versão"
+    },
+    "prompt": {
+        "new": "Novo (termine com / para criar pasta): ",
+        "rename": "Renomear para: ",
+        "goto": "Ir para: ",
+        "confirm_delete_many": "Eliminar {} itens marcados?",
+        "confirm_delete_one": "Eliminar \"{}\"?",
+        "run": "Executar comando : ",
+        "Artexcomand": "Executar ArtexCommand : "
+    },
+    "status": {
+        "ok": {
+            "renamed": "Renomeado",
+            "created": "Criado",
+            "created_hidden": "Criado (oculto: prima H para mostrar)",
+            "deleted": "{} item(ns) eliminado(s)",
+            "pasted": "Colado: {} copiado(s), {} movido(s)",
+            "opening_default": "A abrir com o programa predefinido…",
+            "nano_closed": "nano fechado",
+            "program_started": "Programa iniciado",
+            "packed": "Criado: {} ({})",
+            "unpacked": "Extraído para: {}",
+            "language_changed": "Idioma: {} (para tornar permanente: Language = {} no Config.ini)",
+            "command_done": "Comando executado"
+        },
+        "info": {
+            "busy": "Já existe uma tarefa em execução",
+            "working": "{}…",
+            "packing": "A empacotar em {}",
+            "unpacking": "A extrair",
+            "nothing_to_paste": "Nada para colar (listas de cópia e corte vazias)",
+            "cancelled": "Cancelado",
+            "hidden_shown": "A mostrar ficheiros ocultos",
+            "hidden_hidden": "A ocultar ficheiros ocultos",
+            "delete_marked": "Marcado para eliminar ({})",
+            "delete_unmarked": "Desmarcado ({})",
+            "copylist_one": "Lista de cópia = 1 item",
+            "movelist_one": "Lista de corte = 1 item",
+            "copylist_added": "Adicionado à lista de cópia",
+            "copylist_removed": "Removido da lista de cópia",
+            "movelist_added": "Adicionado à lista de corte",
+            "movelist_removed": "Removido da lista de corte",
+            "press_enter": "[Prima Enter para Voltar]"
+        },
+        "error": {
+            "generic": "Erro: {}",
+            "not_a_folder": "Não é uma pasta",
+            "read_dir": "Erro ao ler a pasta: {}",
+            "no_access": "Sem acesso: {}",
+            "config_fallback": "Configuração predefinida (erro ao carregar): {}",
+            "open_failed": "Não foi possível abrir: {}",
+            "nano": "Erro no nano: {}",
+            "terminal": "Erro de terminal: {}",
+            "editor": "Editor: {}",
+            "run": "Erro ao executar: {}",
+            "deleted_with_errors": "{} eliminado(s), {} erro(s): {}",
+            "pasted_with_errors": "{} copiado(s), {} movido(s); erro: {}",
+            "language": "Não foi possível mudar o idioma: {}",
+            "command_exit": "Comando terminou com código {}"
+        }
+    }
+}

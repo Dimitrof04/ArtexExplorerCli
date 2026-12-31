@@ -4,7 +4,7 @@ set -uo pipefail
 REPO_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 RELEASES_DIR="$REPO_DIR/releases"
 LOG_DIR="$RELEASES_DIR/logs"
-BIN_NAME="ArtexExplorerCLI"
+BIN_NAME="ArtexExplorer"
 
 TARGETS=(
   x86_64-pc-windows-msvc

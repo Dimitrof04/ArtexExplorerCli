@@ -48,11 +48,18 @@ const EMBED_ENUS: &str = include_str!("languages/enus.jsonc");
 /// Idiomas oficiais embutidos no executável: (id, conteúdo).
 const EMBEDDED: &[(&str, &str)] = &[
     ("ptbr", EMBED_PTBR),
+    ("ptpt", include_str!("languages/ptpt.json")),
     ("enus", EMBED_ENUS),
+    ("engb", include_str!("languages/engb.json")),
     ("dede", include_str!("languages/dede.json")),
     ("eses", include_str!("languages/eses.json")),
     ("frfr", include_str!("languages/frfr.json")),
     ("itit", include_str!("languages/itit.json")),
+    ("zhcn", include_str!("languages/zhcn.json")),
+    ("jajp", include_str!("languages/jajp.json")),
+    ("kokr", include_str!("languages/kokr.json")),
+    ("ruru", include_str!("languages/ruru.json")),
+    ("plpl", include_str!("languages/plpl.json")),
 ];
 
 // ============================================================ API pública

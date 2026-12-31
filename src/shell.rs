@@ -221,6 +221,7 @@ impl Output {
     }
 
     /// Texto da linha de status enquanto a janela está aberta.
+    #[allow(dead_code)]
     pub fn status_line(&self) -> String {
         if self.is_running() {
             format!("> {}_", self.input)

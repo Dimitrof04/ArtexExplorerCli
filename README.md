@@ -1,11 +1,27 @@
 # ArtexExplorer
 
-## It is a file explorer—much like others—that is highly customizable, compatible, and runs in a terminal
-
 **Compatible and Stable**
+
 **Highly customizable via the `Config.ini` file**
+
 **Run in the `terminal`**
+
 **Accepts fan-made languages**
+
+# Summary
+### [**1** ~ Themes](#themes)
+### [**2** ~ Dowload](#download--clickhere)
+### [**3** ~ Install](#installation-or-update)
+### [**4** ~ Summary](#firts-steps)
+### [**5** ~ Keysbinds](#keysbinds)
+### [**6** ~ ArtexCommands](#artexcommands)
+### [**7** ~ ALL Flags](#to-see-the-formated-flags-please-visit-our-documentation-wiki)
+### [**8** ~ Location Files](#location-files)
+### [**9** ~ Alerts ](#alerts)
+### [**10** ~ License ](#license)
+
+> ![NOTE]
+> "Intem" means that the object in question can be a folder, subfolder, or file.
 
 # Themes
 ## **Default**
@@ -110,7 +126,7 @@ curl.exe -fsSLo "%TEMP%\install.bat" https://raw.githubusercontent.com/Dimitrof0
 curl -fsSL https://raw.githubusercontent.com/Dimitrof04/ArtexExplorerCli/refs/heads/main/install.sh | sh
 ```
 
-## Usage
+## To open or run after installation
 
 ```sh
 ArtexExplorer
@@ -164,7 +180,8 @@ ArtexExplorer /path/to/directory
 | **open-releases** | Abrir a pagina de relese no navegador |
 > Os ArtexCommands aceita letras `MAIUSCULAS` e `minusculas`
 ## Configs
-> Full guide on the wiki: [Config.ini]()
+> [!Note]
+> Full guide on the wiki: [Config.ini](https://github.com/Dimitrof04/ArtexExplorerCli/wiki/Config_ini)
 
 ### General
 
@@ -189,12 +206,14 @@ ArtexExplorer /path/to/directory
 ## [Complax Flags](https://github.com/Dimitrof04/ArtexExplorerCli/wiki/Config_ini#23-complex-flags)
 ## [Tag Flags](https://github.com/Dimitrof04/ArtexExplorerCli/wiki/Config_ini#24-tag-flags)
 
-#### ! For the cava tag to work you need to have [Cava](https://github.com/karlstav/cava) installed
-## Location files
+#### ! For the cava tag to work you need to have [Cava Github](https://github.com/karlstav/cava) installed
+
+# Location files
 ### Config File
 #### - **Linux/Termux:** `~/.config/ArtexExplorer/Config.ini`
 #### - **Windows:** `%LOCALAPPDATA%\ArtexExplorer\Config.ini`
 #### - **macOS:** `~/Library/Application Su/ArtexExplorer/Config.ini`
+
 ### Fan Languages
 > How to create and translate: [Fan Languages](https://github.com/Dimitrof04/ArtexExplorerCli/wiki/Fan_lang)
 
@@ -202,11 +221,17 @@ ArtexExplorer /path/to/directory
 #### - **Windows:** `%LOCALAPPDATA%\ArtexExplorer\Fan_Languages\`
 #### - **macOS:** `~/Library/Application Support/ArtexExplorer/Fan_Languages/`
 
+> ![IMPORTANT]
+> To use a fan-made language, simply place the .json file(s) inside the "Fan_Languages" folder.
+
 # Alerts
 
 ## `This is the alpha version; expect glitches and bugs`
+
 ## **ArtexExplorer** does not yet recognize **100%** of the `flags, configs, and keys`
+
 ## Sorry Mac users :( | I will try to bring support for Mac soon `In the current version, ArtexExplorer works on MacOS, but some important functions may fail`
+
 ## Perhaps ArtexExplorer does not yet support a transparent background for your terminal (though this is a very rare occurrence).
 
 # License

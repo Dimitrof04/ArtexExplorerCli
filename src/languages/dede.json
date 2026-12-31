@@ -5,9 +5,9 @@
         "Identifier": "AI-Powered Self-Translation"
     },
     "help": [
-        "W/⬆ Hoch S/⬇ Runter O/Enter Öffnen R Umbenennen N Neu P Kurzpfad G Zu Ordner L Sprache",
-        "C Kopieren X Ausschneiden V Einfügen D Löschen Z Zip/Entpacken H Ein/Ausblenden Shift+G Partitionen, U Neu laden, Ctrl+C Ende",
-        "Shift+C Zur Kopierliste Shift+X Zur Ausschneideliste Shift+D Zur Löschliste, : Befehl"
+        "W/⬆ Hoch S/⬇ Runter O/Enter Öffnen R Umbenennen N Neue Datei",
+        "C Kopieren X Ausschneiden V Einfügen D Löschen Leertaste Ausgewählt",
+        "Esc ArtexExplorer beenden oder Auswahl aufheben"
     ],
     "ui": {
         "type": {
@@ -29,7 +29,8 @@
             "exit": "mit Code {} beendet",
             "cancelled": "abgebrochen",
             "hint_done": "Esc/q/Enter schließt | Pfeile/PgUp/PgDn scrollen"
-        }
+        },
+        "selected": "Ausgewählte Elemente"
     },
     "menu": {
         "run": "Ausführen",
@@ -44,7 +45,16 @@
         "pack_zip": "Als .zip packen",
         "pack_targz": "Als .tar.gz packen",
         "language_title": "Sprache - Ordner für Fan-Übersetzungen: {}",
-        "Identifier": "Unbekannter Anbieter"
+        "Identifier": "Unbekannter Anbieter",
+        "UpdTitle": "Updates",
+        "UpdGitPull": "Mit git pull aktualisieren",
+        "UpdDowload": "Neue Version herunterladen (Releases-Seite)",
+        "Install": "Installieren",
+        "DowloadNewVersion": "Neue Version herunterladen",
+        "CloseMenu": "Menü schließen",
+        "RestartProgam": "Programm schließen",
+        "ContinueUse": "Weiterverwenden",
+        "UpdAvailable": "Eine neue Version ist verfügbar"
     },
     "prompt": {
         "new": "Neu (mit / am Ende für einen Ordner): ",
@@ -52,7 +62,8 @@
         "goto": "Gehe zu: ",
         "confirm_delete_many": "{} markierte Elemente löschen?",
         "confirm_delete_one": "„{}“ löschen?",
-        "run": "Befehl ausführen: "
+        "run": "Befehl ausführen: ",
+        "Artexcomand": "ArtexCommand ausführen: "
     },
     "status": {
         "ok": {

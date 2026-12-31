@@ -12,13 +12,22 @@ use crate::app::{App, Mode};
 use crate::lang;
 
 use super::config::UiTheme;
-use super::colors::{apply_colors, apply_normal};
+use super::colors::{apply_colors, apply_normal, print_tagged};
 use super::prompt::draw_input;
 use super::bar::{BarContext, render_bar};
 use super::layout::split_alignment;
 use super::list::list_rows;
 use super::menu::menu_rows;
 use super::output::output_rows;
+
+/// Imprime uma linha do corpo. A saída de comandos vai crua, sem interpretar tags.
+fn print_row(out: &mut impl Write, line: &str, tags: bool, w: usize) -> io::Result<()> {
+    if tags {
+        print_tagged(out, line, w)
+    } else {
+        queue!(out, Print(line))
+    }
+}
 
 pub fn draw(app: &mut App, out: &mut impl Write) -> io::Result<()> {
     let (tw, th) = terminal::size()?;
@@ -58,9 +67,9 @@ pub fn draw(app: &mut App, out: &mut impl Write) -> io::Result<()> {
     queue!(
         out,
         MoveTo(0, 0),
-        Clear(ClearType::CurrentLine),
-        Print(top_bar)
+        Clear(ClearType::CurrentLine)
     )?;
+    print_tagged(out, &top_bar, w)?;
 
     // ---- corpo
     let mut rows = match &app.mode {
@@ -69,6 +78,7 @@ pub fn draw(app: &mut App, out: &mut impl Write) -> io::Result<()> {
         _ => list_rows(app, visible, w, &theme),
     };
     rows.truncate(visible);
+    let tags = !matches!(app.mode, Mode::Output(_));
     let blank = format!("|{}|", " ".repeat(inner));
     let has_custom_selected = theme.selected_bg.is_some() || theme.selected_fg.is_some();
 
@@ -82,18 +92,16 @@ pub fn draw(app: &mut App, out: &mut impl Write) -> io::Result<()> {
             Some((line, true)) => {
                 if has_custom_selected {
                     apply_colors(out, theme.selected_bg, theme.selected_fg)?;
-                    queue!(out, Print(line), ResetColor)?;
+                    print_row(out, line, tags, w)?;
+                    queue!(out, ResetColor)?;
                     apply_normal(out, &theme)?;
                 } else {
-                    queue!(
-                        out,
-                        SetAttribute(Attribute::Reverse),
-                        Print(line),
-                        SetAttribute(Attribute::Reset)
-                    )?;
+                    queue!(out, SetAttribute(Attribute::Reverse))?;
+                    print_row(out, line, tags, w)?;
+                    queue!(out, SetAttribute(Attribute::Reset))?;
                 }
             }
-            Some((line, false)) => queue!(out, Print(line))?,
+            Some((line, false)) => print_row(out, line, tags, w)?,
             None => queue!(out, Print(&blank))?,
         }
     }
@@ -112,9 +120,9 @@ pub fn draw(app: &mut App, out: &mut impl Write) -> io::Result<()> {
     queue!(
         out,
         MoveTo(0, yb),
-        Clear(ClearType::CurrentLine),
-        Print(bottom_bar)
+        Clear(ClearType::CurrentLine)
     )?;
+    print_tagged(out, &bottom_bar, w)?;
 
     // ---- ajuda (controlada por General.ShowKeys)
     if theme.show_keys {

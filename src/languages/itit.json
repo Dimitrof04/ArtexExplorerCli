@@ -5,9 +5,9 @@
         "Identifier": "AI-Powered Self-Translation"
     },
     "help": [
-        "W/⬆ Su S/⬇ Giù O/Invio Apri R Rinomina N Nuovo file P Percorso breve G Vai alla cartella L Lingua",
-        "C Copia X Taglia V Incolla D Elimina Z Zip/unzip H Mostra/Nascondi Shift+G Partizioni, U Aggiorna, Ctrl+C Chiudi",
-        "Shift+C Aggiungi a copia Shift+X Aggiungi a taglia Shift+D Aggiungi a elimina, : Comando"
+        "W/⬆ Su S/⬇ Giù O/Invio Apri R Rinomina N Nuovo file",
+        "C Copia X Taglia V Incolla D Elimina Spazio Selezionati",
+        "Esc Esci da ArtexExplorer o cancella selezione"
     ],
     "ui": {
         "type": {
@@ -29,7 +29,8 @@
             "exit": "uscito con codice {}",
             "cancelled": "annullato",
             "hint_done": "Esc/q/Invio chiude | frecce/PgUp/PgDn scorre"
-        }
+        },
+        "selected": "Elementi selezionati"
     },
     "menu": {
         "run": "Esegui",
@@ -44,7 +45,16 @@
         "pack_zip": "Comprimi in .zip",
         "pack_targz": "Comprimi in .tar.gz",
         "language_title": "Lingua - cartella delle traduzioni dei fan: {}",
-        "Identifier": "Fornitore sconosciuto"
+        "Identifier": "Fornitore sconosciuto",
+        "UpdTitle": "Aggiornamenti",
+        "UpdGitPull": "Aggiorna con git pull",
+        "UpdDowload": "Scarica nuova versione (pagina Releases)",
+        "Install": "Installa",
+        "DowloadNewVersion": "Scarica nuova versione",
+        "CloseMenu": "Chiudi menu",
+        "RestartProgam": "Chiudi programma",
+        "ContinueUse": "Continua a usare",
+        "UpdAvailable": "È disponibile una nuova versione"
     },
     "prompt": {
         "new": "Nuovo (termina con / per una cartella): ",
@@ -52,7 +62,8 @@
         "goto": "Vai a: ",
         "confirm_delete_many": "Eliminare {} elementi selezionati?",
         "confirm_delete_one": "Eliminare \"{}\"?",
-        "run": "Esegui comando: "
+        "run": "Esegui comando: ",
+        "Artexcomand": "Esegui ArtexCommand: "
     },
     "status": {
         "ok": {

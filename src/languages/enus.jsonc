@@ -5,20 +5,17 @@
     //  Same keys as ptbr.jsonc - only the texts change.
     //   - {} is replaced by the values, in order. {0}, {1}... also work.
     // ======================================================================
-
     "meta": {
         "name": "English (United States)",
         "code": "enus",
         "Identifier": "@Dimitrof04"
     },
-
     // ---------------------------------------------------- help bar
     "help": [
-        "W/⬆ Up S/⬇ Down O/Enter Open R Rename N New File P Short path G Go to folder L Language F Selected",
-        "C Copy X Cut V Paste D Delete Z Zip/unzip H Show/Hide Shift+G Open partition menu, U Update, Ctrl+C Close",
-        "Shift+C Add to copy list Shift+X Add to cut list Shift+D Add to delete list, : Run command"
+        "W/⬆ Up S/⬇ Down O/Enter Open R Rename N New File",
+        "C Copy X Cut V Paste D Delete Space Selected",
+        "Esc Quit ArtexExplorer or Clear Selection"
     ],
-
     // ---------------------------------------------------- screen texts
     "ui": {
         "type": {
@@ -44,7 +41,6 @@
         },
         "selected": "Selected Intens"
     },
-
     // ---------------------------------------------------- menus
     "menu": {
         "run": "Run",
@@ -60,7 +56,6 @@
         "pack_targz": "Pack as .tar.gz",
         "language_title": "Language - fan translations folder: {}",
         "Identifier": "Unknown Provider",
-
         // update menu
         "UpdTitle": "Updates",
         "UpdGitPull": "Update with git pull",
@@ -72,7 +67,6 @@
         "ContinueUse": "Continue using",
         "UpdAvailable": "A new version is available"
     },
-
     // ---------------------------------------------------- prompts / input fields
     "prompt": {
         "new": "New (end with / to create a folder): ",
@@ -83,7 +77,6 @@
         "run": "Run command : ",
         "Artexcomand": "Run ArtexCommand : "
     },
-
     // ---------------------------------------------------- status messages
     "status": {
         "ok": {

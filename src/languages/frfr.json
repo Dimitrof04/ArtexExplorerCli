@@ -5,9 +5,9 @@
         "Identifier": "AI-Powered Self-Translation"
     },
     "help": [
-        "W/⬆ Monter S/⬇ Descendre O/Entrée Ouvrir R Renommer N Nouveau P Chemin court G Aller au dossier L Langue",
-        "C Copier X Couper V Coller D Supprimer Z Zip/dézip H Afficher/Masquer Shift+G Partitions, U Actualiser, Ctrl+C Quitter",
-        "Shift+C Ajouter à copier Shift+X Ajouter à couper Shift+D Ajouter à supprimer, : Commande"
+        "W/⬆ Monter S/⬇ Descendre O/Entrée Ouvrir R Renommer N Nouveau fichier",
+        "C Copier X Couper V Coller D Supprimer Espace Sélectionnés",
+        "Échap Quitter ArtexExplorer ou effacer la sélection"
     ],
     "ui": {
         "type": {
@@ -29,7 +29,8 @@
             "exit": "terminé avec le code {}",
             "cancelled": "annulé",
             "hint_done": "Échap/q/Entrée ferme | flèches/PgUp/PgDn défiler"
-        }
+        },
+        "selected": "Éléments sélectionnés"
     },
     "menu": {
         "run": "Exécuter",
@@ -44,7 +45,16 @@
         "pack_zip": "Compresser en .zip",
         "pack_targz": "Compresser en .tar.gz",
         "language_title": "Langue - dossier des traductions de fans : {}",
-        "Identifier": "Fournisseur inconnu"
+        "Identifier": "Fournisseur inconnu",
+        "UpdTitle": "Mises à jour",
+        "UpdGitPull": "Mettre à jour avec git pull",
+        "UpdDowload": "Télécharger la nouvelle version (page Releases)",
+        "Install": "Installer",
+        "DowloadNewVersion": "Télécharger la nouvelle version",
+        "CloseMenu": "Fermer le menu",
+        "RestartProgam": "Fermer le programme",
+        "ContinueUse": "Continuer à utiliser",
+        "UpdAvailable": "Une nouvelle version est disponible"
     },
     "prompt": {
         "new": "Nouveau (terminer par / pour un dossier) : ",
@@ -52,7 +62,8 @@
         "goto": "Aller à : ",
         "confirm_delete_many": "Supprimer {} éléments marqués ?",
         "confirm_delete_one": "Supprimer « {} » ?",
-        "run": "Exécuter la commande : "
+        "run": "Exécuter la commande : ",
+        "Artexcomand": "Exécuter ArtexCommand : "
     },
     "status": {
         "ok": {

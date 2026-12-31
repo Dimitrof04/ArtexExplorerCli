@@ -78,4 +78,5 @@ if [ "${#FAILED[@]}" -gt 0 ]; then
 fi
 ls -1 "$RELEASES_DIR"
 
-# sudo pacman -S mingw-w64-gcc zig
+# sudo pacman -S --needed rustup clang llvm lld mingw-w64-gcc zig cargo-zigbuild
+# rustup default stable

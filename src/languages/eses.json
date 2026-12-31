@@ -5,9 +5,9 @@
         "Identifier": "AI-Powered Self-Translation"
     },
     "help": [
-        "W/⬆ Subir S/⬆ Bajar O/Enter Abrir R Renombrar N Nuevo P Ruta corta G Ir a carpeta L Idioma",
-        "C Copiar X Cortar V Pegar D Borrar Z Zip/descomprimir H Mostrar/Ocultar Shift+G Particiones, U Actualizar, Ctrl+C Cerrar",
-        "Shift+C Añadir a copiar Shift+X Añadir a cortar Shift+D Añadir a borrar, : Comando"
+        "W/⬆ Subir S/⬇ Bajar O/Enter Abrir R Renombrar N Nuevo archivo",
+        "C Copiar X Cortar V Pegar D Borrar Espacio Seleccionados",
+        "Esc Salir de ArtexExplorer o limpiar selección"
     ],
     "ui": {
         "type": {
@@ -29,7 +29,8 @@
             "exit": "terminó con código {}",
             "cancelled": "cancelado",
             "hint_done": "Esc/q/Enter cierra | flechas/PgUp/PgDn desplaza"
-        }
+        },
+        "selected": "Elementos seleccionados"
     },
     "menu": {
         "run": "Ejecutar",
@@ -44,7 +45,16 @@
         "pack_zip": "Comprimir en .zip",
         "pack_targz": "Comprimir en .tar.gz",
         "language_title": "Idioma - carpeta de traducciones de fans: {}",
-        "Identifier": "Proveedor desconocido"
+        "Identifier": "Proveedor desconocido",
+        "UpdTitle": "Actualizaciones",
+        "UpdGitPull": "Actualizar con git pull",
+        "UpdDowload": "Descargar nueva versión (página de Releases)",
+        "Install": "Instalar",
+        "DowloadNewVersion": "Descargar nueva versión",
+        "CloseMenu": "Cerrar menú",
+        "RestartProgam": "Cerrar programa",
+        "ContinueUse": "Seguir usando",
+        "UpdAvailable": "Hay una nueva versión disponible"
     },
     "prompt": {
         "new": "Nuevo (termina con / para crear carpeta): ",
@@ -52,7 +62,8 @@
         "goto": "Ir a: ",
         "confirm_delete_many": "¿Borrar {} elementos marcados?",
         "confirm_delete_one": "¿Borrar \"{}\"?",
-        "run": "Ejecutar comando: "
+        "run": "Ejecutar comando: ",
+        "Artexcomand": "Ejecutar ArtexCommand: "
     },
     "status": {
         "ok": {

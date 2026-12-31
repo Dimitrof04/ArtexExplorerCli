@@ -9,21 +9,18 @@
     //   - ptbr.jsonc e enus.jsonc precisam ter as MESMAS chaves
     //     (o `cargo test` avisa se faltar alguma).
     // ======================================================================
-
     "meta": {
         "name": "Português (Brasil)",
         "code": "ptbr",
         "Identifier": "@Dimitrof04" // por favor trocar here
     },
-
     // ----------------,------------------------------------ barra de ajuda
     // (aparece quando General.ShowKeys = 1; uma linha por item da lista)
     "help": [
-        "W/⬆ Para Cima S/⬇ Para Baixo O/Enter Abrir R Nomear N Novo Arquivo P Caminho Curto G ir pra pasta L Idioma F Selecionar",
-        "C copiar X cortar V colar D deletar Z zip/unzip H Mostrar/Esconder Shift+G Abrir menu de particoes, U Atualizar, Ctrl+C Fechar",
-        "Shift+C Adicionar na lista de copias Shift+X Adicionar na lista de cortes Shift+D Adicionar na lista de deletar, : Rodar comando"
+        "W/⬆ Para Cima S/⬇ Para Baixo O/Enter Abrir R Nomear N Novo Arquivo",
+        "C copiar X cortar V colar D deletar Espaco Selecionar",
+        "Esc Sair do ArtexExplorer ou Limpar Selecao"
     ],
-
     // ---------------------------------------------------- textos da tela
     "ui": {
         // coluna {type}
@@ -37,9 +34,9 @@
             "yes": "Oculto",
             "no": "Visível"
         },
-        "items": "{}itens",                 // coluna {Intens}: quantidade de itens da pasta
-        "confirm": "{} (s/n)",              // pergunta de confirmação (aceita s ou y)
-        "lists": "[Copiar:{} Cortar:{} Deletar:{}] {}",   // linha de status: tamanho das listas + mensagem
+        "items": "{}itens", // coluna {Intens}: quantidade de itens da pasta
+        "confirm": "{} (s/n)", // pergunta de confirmação (aceita s ou y)
+        "lists": "[Copiar:{} Cortar:{} Deletar:{}] {}", // linha de status: tamanho das listas + mensagem
         "menu_hint": "W/S ou setas movem | Enter/O escolhe | 1-9 atalho | Esc cancela",
         // janela de saída do comando (tecla :)
         "output": {
@@ -51,7 +48,6 @@
         },
         "selected": "Intens Selecionados"
     },
-
     // ---------------------------------------------------- menus
     "menu": {
         "run": "Executar",
@@ -67,18 +63,16 @@
         "pack_targz": "Empacotar como .tar.gz",
         "language_title": "Idioma - pasta de traduções de fãs: {}",
         "Identifier": "Fornecedor Desconhecido",
-
         "UpdTitle": "Menu de Atualizacao",
         "UpdGitPull": "Atualizar ArtexExplorer (gitpull)",
         "UpdDowload": "Ir pra Pagina (Releases) do ArtexExplorer",
         "Install": "Instalar ArtexExplorer (git necessario)",
         "DowloadNewVersion": "Ir pra Pagina (Releases) do ArtexExplorer",
         "RestartProgam": "Reabrir Progama",
-        "ContinueUse": "Continuar Usando",     
+        "ContinueUse": "Continuar Usando",
         "CloseMenu": "Fechar",
         "UpdAvailable": "Uma nova Versao esta disponivel"
     },
-
     // ---------------------------------------------------- perguntas / campos de digitar
     "prompt": {
         "new": "Novo (termine com / para criar pasta): ",
@@ -89,7 +83,6 @@
         "run": "Comando : ",
         "Artexcomand": "Rodar Comanando-Artex : "
     },
-
     // ---------------------------------------------------- mensagens de status
     "status": {
         // deu certo
@@ -102,7 +95,7 @@
             "opening_default": "Abrindo no programa padrão…",
             "nano_closed": "nano fechado",
             "program_started": "Programa iniciado",
-            "packed": "Criado: {} ({})",               // nome, tamanho
+            "packed": "Criado: {} ({})", // nome, tamanho
             "unpacked": "Descompactado em: {}",
             "language_changed": "Idioma: {} (para deixar fixo: Language = {} no Config.ini)",
             "command_done": "Comando executado"
@@ -110,8 +103,8 @@
         // avisos / andamento
         "info": {
             "busy": "Já existe uma tarefa em andamento",
-            "working": "{}…",                           // "<tarefa>…"
-            "packing": "Empacotando em {}",             // .zip / .tar.gz
+            "working": "{}…", // "<tarefa>…"
+            "packing": "Empacotando em {}", // .zip / .tar.gz
             "unpacking": "Descompactando",
             "nothing_to_paste": "Nada para colar (copylist e movelist vazias)",
             "cancelled": "Cancelado",

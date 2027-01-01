@@ -47,6 +47,10 @@
         "unpack": "Extract here (creates a folder)",
         "open_system": "Open with the system default program",
         "open_nano": "Open in nano",
+        "open_vim": "Open in Vim",
+        "open_nvim": "Open in NeoVim",
+        "open_vscode": "Open in Vscode",
+        "open_vscodium": "Open in Vscodium",
         "native_ro": "Built-in editor — ReadOnly",
         "native_rw": "Built-in editor — Write+Read (view and edit)",
         "open_title": "Open \"{}\"",
@@ -74,7 +78,8 @@
         "paste_copy": "Keep both (create a .copy)",
         "paste_copy_all": "Keep both (for all)",
         "paste_replace": "Replace",
-        "paste_replace_all": "Replace (for all)"
+        "paste_replace_all": "Replace (for all)",
+        "theme_title": "Themes Menu"
     },
     // ---------------------------------------------------- prompts / input fields
     "prompt": {

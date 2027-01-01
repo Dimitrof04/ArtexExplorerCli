@@ -5,9 +5,12 @@ use crossterm::style::Color;
 use crate::config::Config;
 use crate::util::parse_hex_color;
 
+use super::colors::parse_spec;
+
 /// Formato usado quando `[File] format` não existe no Config.ini (igual ao layout antigo).
 const DEFAULT_FILE_FORMAT: &str = "{Fname} <R> {type} {size} {date} {$Intens + Intens} {bar}{%%}";
 
+#[derive(Clone)]
 pub(super) struct UiTheme {
     pub(super) corner: char,
     pub(super) selected_char: char,
@@ -25,6 +28,11 @@ pub(super) struct UiTheme {
     pub(super) selected_bg: Option<Color>,
     pub(super) selected_fg: Option<Color>,
     pub(super) artex_color_output: u8,
+    /// Faixas de `[Normal] Background` e `TextColor`.
+    bg_bands: Vec<Color>,
+    fg_bands: Vec<Color>,
+    /// `<Cs>`: as faixas vão até a última linha da janela.
+    pub(super) full_window: bool,
     /// `[General] TerminalTransparancy = 1`: não pinta o fundo; usa o do terminal.
     pub(super) transparent: bool,
 }
@@ -42,6 +50,13 @@ pub fn terminal_transparent(cfg: &Config) -> bool {
 impl UiTheme {
     pub(super) fn from_config(cfg: &Config) -> Self {
         let transparent = terminal_transparent(cfg);
+        let bg = parse_spec(cfg.getconfig("Normal", "Background"));
+        let fg = parse_spec(cfg.getconfig("Normal", "TextColor"));
+        let full_window = bg.full_window || fg.full_window;
+        // Transparente: ignora [Normal] Background (qualquer fundo explícito
+        // fica opaco e esconde o desktop atrás do terminal).
+        let bg_bands = if transparent { Vec::new() } else { bg.colors };
+        let fg_bands = fg.colors;
         Self {
             corner: cfg
                 .getconfig("General", "Corner")
@@ -76,18 +91,33 @@ impl UiTheme {
                 .get_as::<usize>("General", "BarWidth")
                 .filter(|w| (1..=100).contains(w))
                 .unwrap_or(10),
-            // Transparente: ignora [Normal] Background (qualquer fundo explícito
-            // fica opaco e esconde o desktop atrás do terminal).
-            normal_bg: if transparent {
-                None
-            } else {
-                parse_color(cfg.getconfig("Normal", "Background"))
-            },
-            normal_fg: parse_color(cfg.getconfig("Normal", "TextColor")),
+            normal_bg: bg_bands.first().copied(),
+            normal_fg: fg_bands.first().copied(),
+            bg_bands,
+            fg_bands,
+            full_window,
             selected_bg: parse_color(cfg.getconfig("Selected", "Background")),
             selected_fg: parse_color(cfg.getconfig("Selected", "TextColor")),
             transparent,
         }
+    }
+
+    /// Tema da linha `row`, com as faixas divididas em `total` linhas.
+    pub(super) fn for_row(&self, row: usize, total: usize) -> Self {
+        let mut theme = self.clone();
+        theme.normal_bg = band(&self.bg_bands, row, total);
+        theme.normal_fg = band(&self.fg_bands, row, total);
+        theme
+    }
+}
+
+/// Cor única vale para a tela toda; com várias, fora de `total` não há cor.
+fn band(colors: &[Color], row: usize, total: usize) -> Option<Color> {
+    match colors.len() {
+        0 => None,
+        1 => Some(colors[0]),
+        n if row < total => Some(colors[row * n / total]),
+        _ => None,
     }
 }
 

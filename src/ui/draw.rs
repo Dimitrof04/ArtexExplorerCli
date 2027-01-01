@@ -12,7 +12,7 @@ use crate::app::{App, Mode};
 use crate::lang;
 
 use super::config::UiTheme;
-use super::colors::{apply_colors, apply_normal, print_tagged};
+use super::colors::{apply_colors, apply_normal, print_tagged_on};
 use super::prompt::draw_input;
 use super::bar::{BarContext, render_bar};
 use super::layout::split_alignment;
@@ -23,6 +23,9 @@ use super::output::{draw_output, show_cursor};
 pub fn draw(app: &mut App, out: &mut impl Write) -> io::Result<()> {
     let (tw, th) = terminal::size()?;
     let (w, h) = (tw as usize, th as usize);
+
+    // recarrega o Config.ini se o usuário salvou alguma mudança
+    app.config.reload_if_changed();
 
     if let Mode::Editor(ed) = &mut app.mode {
         return ed.draw(out, w, h);
@@ -43,7 +46,8 @@ pub fn draw(app: &mut App, out: &mut impl Write) -> io::Result<()> {
 
     let bar_ctx = BarContext::from_app(app, &theme);
 
-    apply_normal(out, &theme)?;
+    // linhas divididas entre as faixas: a caixa, ou a janela toda com <Cs>
+    let total = if theme.full_window { h } else { visible + 2 };
 
     // ---- borda superior
     let top_bar = render_bar(
@@ -55,12 +59,8 @@ pub fn draw(app: &mut App, out: &mut impl Write) -> io::Result<()> {
         Some("{path}"),
         Some("{min}/{total}"),
     );
-    queue!(
-        out,
-        MoveTo(0, 0),
-        Clear(ClearType::CurrentLine)
-    )?;
-    print_tagged(out, &top_bar, w)?;
+    let line_theme = start_line(out, &theme, 0, total)?;
+    print_tagged_on(out, &top_bar, w, line_theme.normal_fg)?;
 
     // ---- corpo
     let mut rows = match &app.mode {
@@ -76,32 +76,33 @@ pub fn draw(app: &mut App, out: &mut impl Write) -> io::Result<()> {
     let body = if let Mode::Output(term) = &app.mode {
         // ArtexColorOutput = 0 -> cores do próprio comando
         let colored = theme.artex_color_output == 0;
-        draw_output(out, term, &theme, inner, visible, colored)?;
+        // sem faixas dentro do terminal embutido
+        let plain = theme.for_row(total, total);
+        queue!(out, ResetColor)?;
+        apply_normal(out, &plain)?;
+        draw_output(out, term, &plain, inner, visible, colored)?;
         0
     } else {
         visible
     };
 
     for row in 0..body {
-        queue!(
-            out,
-            MoveTo(0, (row + 1) as u16),
-            Clear(ClearType::CurrentLine)
-        )?;
+        let line_theme = start_line(out, &theme, row + 1, total)?;
+        let fg = line_theme.normal_fg;
         match rows.get(row) {
             Some((line, true)) => {
                 if has_custom_selected {
                     apply_colors(out, theme.selected_bg, theme.selected_fg)?;
-                    print_tagged(out, line, w)?;
+                    print_tagged_on(out, line, w, theme.selected_fg.or(fg))?;
                     queue!(out, ResetColor)?;
-                    apply_normal(out, &theme)?;
+                    apply_normal(out, &line_theme)?;
                 } else {
                     queue!(out, SetAttribute(Attribute::Reverse))?;
-                    print_tagged(out, line, w)?;
+                    print_tagged_on(out, line, w, fg)?;
                     queue!(out, SetAttribute(Attribute::Reset))?;
                 }
             }
-            Some((line, false)) => print_tagged(out, line, w)?,
+            Some((line, false)) => print_tagged_on(out, line, w, fg)?,
             None => queue!(out, Print(&blank))?,
         }
     }
@@ -117,22 +118,17 @@ pub fn draw(app: &mut App, out: &mut impl Write) -> io::Result<()> {
         None,
         None,
     );
-    queue!(
-        out,
-        MoveTo(0, yb),
-        Clear(ClearType::CurrentLine)
-    )?;
-    print_tagged(out, &bottom_bar, w)?;
+    let line_theme = start_line(out, &theme, visible + 1, total)?;
+    print_tagged_on(out, &bottom_bar, w, line_theme.normal_fg)?;
 
     // ---- ajuda (controlada por General.ShowKeys)
     if theme.show_keys {
         let help = lang::lines("help");
 
         for (i, l) in help.iter().enumerate() {
+            start_line(out, &theme, visible + 2 + i, total)?;
             queue!(
                 out,
-                MoveTo(0, yb + 1 + i as u16),
-                Clear(ClearType::CurrentLine),
                 Print(l.chars().take(w).collect::<String>())
             )?;
         }
@@ -152,18 +148,31 @@ pub fn draw(app: &mut App, out: &mut impl Write) -> io::Result<()> {
             ),
         },
     };
+    let status_theme = start_line(out, &theme, visible + 2 + help_rows, total)?;
     queue!(
         out,
-        MoveTo(0, yb + 1 + help_rows as u16),
-        Clear(ClearType::CurrentLine),
         Print(status.chars().take(w).collect::<String>())
     )?;
     if let Mode::Input { prompt, line, .. } = &app.mode {
-        draw_input(out, &theme, prompt, line, w, yb + 1 + help_rows as u16)?;
+        draw_input(out, &status_theme, prompt, line, w, yb + 1 + help_rows as u16)?;
     }
     queue!(out, SetAttribute(Attribute::Reset), ResetColor)?;
     if let Mode::Output(term) = &app.mode {
         show_cursor(out, term)?;
     }
     Ok(())
+}
+
+/// Posiciona na linha `row`, aplica as cores da faixa dela e limpa a linha.
+fn start_line(
+    out: &mut impl Write,
+    theme: &UiTheme,
+    row: usize,
+    total: usize,
+) -> io::Result<UiTheme> {
+    let line_theme = theme.for_row(row, total);
+    queue!(out, MoveTo(0, row as u16), ResetColor)?;
+    apply_normal(out, &line_theme)?;
+    queue!(out, Clear(ClearType::CurrentLine))?;
+    Ok(line_theme)
 }

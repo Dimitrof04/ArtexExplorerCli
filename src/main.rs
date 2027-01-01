@@ -17,13 +17,13 @@ mod lang;
 mod menu;
 mod open;
 mod safe;
-mod shell;
 mod sizes;
 mod term;
 mod ui;
 mod update;
 mod util;
 mod command;
+mod theme;
 
 use app::{App, Mode};
 use crossterm::event::{self, Event};

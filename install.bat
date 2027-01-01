@@ -1,267 +1,254 @@
 @echo off
-rem Instalador do ArtexExplorer (Windows)
-rem uso: install.bat [--AutoInstall]
+rem ArtexExplorer installer (Windows 10/11)
+rem   installnew.bat               interactive menu
+rem   installnew.bat --AutoUpd     git pull + rebuild, no questions, installs no packages
+rem   installnew.bat --AutoInstall default install, no questions (used by the in-app updater)
 
-rem roda a partir do TEMP, pois o git pull pode alterar este arquivo
-if "%~1"=="--run" goto :start
-copy /y "%~f0" "%TEMP%\artex_install.bat" >nul
-"%TEMP%\artex_install.bat" --run %*
+rem git pull may change this file while it runs, so run from a temporary copy
+set "SELF=%~n0"
+if "%SELF:~0,9%"=="artex-run" goto :start
+set "COPYBAT=%TEMP%\artex-run-%RANDOM%.bat"
+copy /y "%~f0" "%COPYBAT%" >nul || goto :start
+"%COPYBAT%" %*
 
 :start
-setlocal
-set "AUTO="
-for %%a in (%*) do if /i "%%~a"=="--AutoInstall" set "AUTO=1"
-title ArtexExplorer Installer
+setlocal EnableExtensions DisableDelayedExpansion
 set "REPO_URL=https://github.com/Dimitrof04/ArtexExplorerCli.git"
-set "LOG=%TEMP%\artex-install.log"
-set "ROOT=%LOCALAPPDATA%\ArtexExplorer"
-set "CARGO_BIN=%USERPROFILE%\.cargo\bin"
+set "LOG=%TEMP%\artex-install-%RANDOM%.log"
+set "MODE=menu" & set "RUST=cargo" & set "UPDATE_SYSTEM=1" & set "WARNED=0"
+set "O_cava=1" & set "O_vim=1" & set "O_neovim=1" & set "O_code=1" & set "O_python=1"
+set "ORIGPATH=%PATH%"
 type nul >"%LOG%"
+
+:args
+if "%~1"=="" goto :args_done
+if /i "%~1"=="--AutoUpd" (set "MODE=update") else if /i "%~1"=="--AutoInstall" (set "MODE=auto") else goto :bad_arg
+shift
+goto :args
+:bad_arg
+set "ERR=Unknown option: %~1"
+goto :die
+
+:args_done
 call :refresh_path
+if "%MODE%"=="update" goto :mode_update
+if "%MODE%"=="auto" goto :mode_auto
 
-set "HAS_WINGET="
-set "HAS_CURL="
-where winget >nul 2>&1 && set "HAS_WINGET=1"
-where curl.exe >nul 2>&1 && set "HAS_CURL=1"
-if not defined HAS_WINGET if not defined HAS_CURL goto :no_tools
-
-if not defined AUTO goto :menu_rust
-rem --AutoInstall: git + cargo + cava, sem perguntas
-set "RUST=cargo"
-set "METHOD=curl"
-if defined HAS_WINGET set "METHOD=winget"
-set "CAVA=1"
-goto :install_start
-
-:menu_rust
-call :header
-echo   O que voce quer instalar?
-echo   [x] git (obrigatorio)
+rem ---------- menu ----------
+:main_menu
+cls
+call :title
+echo   1. Install
+echo   2. Exit
 echo.
-echo   1) git + cargo
-echo   2) git + rustup
-echo   0) Sair
+choice /c 12 /n /m "  Choose: "
+if errorlevel 2 exit /b 0
+
+:select_screen
+cls
+call :title
+set "C=[ ]" & set "R=[ ]"
+if "%RUST%"=="cargo" (set "C=[X]") else set "R=[X]"
+echo       [X] git (required)
+echo   1.  %C% cargo  (cargo or rustup)
+echo   2.  %R% rustup (one of these two)
+call :item 3 cava "%O_cava%"
+call :item 4 vim "%O_vim%"
+call :item 5 neovim "%O_neovim%"
+call :item 6 code "%O_code%"
+call :item 7 python "%O_python%"
+call :item U "Update System" "%UPDATE_SYSTEM%"
+echo   I.  Install ArtexExplorer
+echo   B.  Back
 echo.
-choice /c 120 /n /m "  Escolha: "
-if errorlevel 3 exit /b 0
-set "RUST=cargo"
-if errorlevel 2 set "RUST=rustup"
+choice /c 1234567UIB /n /m "  Choose: "
+set "K=%errorlevel%"
+if "%K%"=="1" set "RUST=cargo"
+if "%K%"=="2" set "RUST=rustup"
+if "%K%"=="3" set /a O_cava=1-O_cava
+if "%K%"=="4" set /a O_vim=1-O_vim
+if "%K%"=="5" set /a O_neovim=1-O_neovim
+if "%K%"=="6" set /a O_code=1-O_code
+if "%K%"=="7" set /a O_python=1-O_python
+if "%K%"=="8" set /a UPDATE_SYSTEM=1-UPDATE_SYSTEM
+if "%K%"=="9" goto :do_install
+if "%K%"=="10" goto :main_menu
+goto :select_screen
 
-:menu_method
-call :header
-echo   Como voce quer instalar?
+rem ---------- modes ----------
+:mode_update
+set "GIT_TERMINAL_PROMPT=0"
+set "ERR=git not found. Run the installer without --AutoUpd first."
+where git >nul 2>&1 || goto :die
+set "ERR=cargo not found. Run the installer without --AutoUpd first."
+where cargo >nul 2>&1 || goto :die
+call :get_project || goto :die
+call :build_and_install || goto :die
 echo.
-if defined HAS_WINGET echo   1) winget
-if not defined HAS_WINGET echo   -) winget (nao encontrado)
-if defined HAS_CURL echo   2) curl.exe
-if not defined HAS_CURL echo   -) curl.exe (nao encontrado)
-echo   0) Sair
-echo.
-choice /c 120 /n /m "  Escolha: "
-if errorlevel 3 exit /b 0
-if errorlevel 2 goto :use_curl
-if not defined HAS_WINGET goto :menu_method
-set "METHOD=winget"
-goto :install
-
-:use_curl
-if not defined HAS_CURL goto :menu_method
-set "METHOD=curl"
-
-:install
-echo.
-set "CAVA="
-choice /c SN /n /m "  Instalar o cava (visualizador de audio, opcional)? [S/N] "
-if errorlevel 2 goto :install_start
-set "CAVA=1"
-:install_start
-call :header
-echo   [ .. ] Instalando git...
-call :git_%METHOD%
-call :refresh_path
-where git >nul 2>&1
-if errorlevel 1 goto :fail_git
-echo   [ OK ] git
-
-rem no modo automatico, aproveita o cargo que ja existe
-if defined AUTO cargo --version >nul 2>&1 && goto :have_rust
-echo   [ .. ] Instalando %RUST%...
-call :rust_%METHOD%
-call :refresh_path
-if "%RUST%"=="rustup" rustup default stable >>"%LOG%" 2>&1
-where cargo >nul 2>&1
-if errorlevel 1 goto :fail_rust
-echo   [ OK ] %RUST%
-goto :tools
-:have_rust
-echo   [ OK ] cargo (ja instalado)
-
-:tools
-call :build_tools
-
-if not defined CAVA goto :project
-echo   [ .. ] Instalando cava (opcional)...
-call :cava_%METHOD%
-if errorlevel 1 echo   Aviso: nao foi possivel instalar o cava, continuando.
-:project
-
-rem ---------- projeto ----------
-set "PROJECT="
-for %%n in (ArtexExplorer ArtexExplorerCli) do if not defined PROJECT if exist "%USERPROFILE%\%%n\Cargo.toml" set "PROJECT=%USERPROFILE%\%%n"
-if defined PROJECT goto :update
-set "PROJECT=%USERPROFILE%\ArtexExplorer"
-echo   [ .. ] Clonando em %PROJECT%...
-git clone "%REPO_URL%" "%PROJECT%" >>"%LOG%" 2>&1
-if errorlevel 1 goto :fail_clone
-goto :build
-
-:update
-echo   [ .. ] Atualizando %PROJECT%...
-git -C "%PROJECT%" pull --ff-only >>"%LOG%" 2>&1
-if errorlevel 1 echo   Aviso: git pull falhou, usando a copia local.
-
-:build
-pushd "%PROJECT%"
-echo.
-echo   Compilando e instalando em %ROOT%\bin ...
-echo.
-rem um .exe em uso nao pode ser sobrescrito, mas pode ser renomeado
-set "EXE=%ROOT%\bin\ArtexExplorer.exe"
-del /f /q "%EXE%.old" >nul 2>&1
-if exist "%EXE%" move /y "%EXE%" "%EXE%.old" >nul
-cargo install --path . --root "%ROOT%" --force
-if errorlevel 1 goto :fail_build
-popd
-
-if not exist "%EXE%" goto :fail_bin
-rem remove o binario com o nome antigo
-del /f /q "%ROOT%\bin\ArtexExplorerCLI.exe" >nul 2>&1
-
-powershell -NoProfile -Command "$d='%ROOT%\bin'; $p=[Environment]::GetEnvironmentVariable('Path','User'); $l=@(\"$p\".Split(';') | Where-Object {$_}); if ($l -notcontains $d) { [Environment]::SetEnvironmentVariable('Path', (($l + $d) -join ';'), 'User') }" >>"%LOG%" 2>&1
-
-if not defined AUTO goto :finish_menu
-echo.
-echo   Installation successful!
+echo   ArtexExplorer updated: %BIN%
 exit /b 0
 
-:finish_menu
-call :header
+:mode_auto
+set "UPDATE_SYSTEM=0"
+:do_install
+echo.
+call :requirements || goto :die
+call :get_project || goto :die
+call :build_and_install || goto :die
+echo.
 echo   Installation successful!
+if "%MODE%"=="auto" exit /b 0
+if "%WARNED%"=="1" echo   There were warnings, see the messages above. Log: %LOG%
 echo.
-echo   1) Open ArtexExplorer
-echo   2) Close Installer
-echo.
-choice /c 12 /n /m "  Escolha: "
+choice /c OE /n /m "  [O] Open ArtexExplorer   [E] Exit: "
 if errorlevel 2 exit /b 0
 cd /d "%USERPROFILE%"
-"%EXE%"
+"%BIN%"
 exit /b 0
 
-rem ================= funcoes =================
-:header
-if not defined AUTO cls
-echo +------------------------------------------+
-echo ^|         ArtexExplorer  Installer         ^|
-echo +------------------------------------------+
+:die
+echo.
+echo   [ERROR] %ERR%
+echo   Log: %LOG%
+if "%MODE%"=="menu" pause
+exit /b 1
+
+rem ---------- screen ----------
+:title
+echo.
+echo   ===  A r t e x   E x p l o r e r  ===
 echo.
 exit /b 0
 
+:item
+set "M=[ ]"
+if "%~3"=="1" set "M=[X]"
+echo   %~1.  %M% %~2 (optional)
+exit /b 0
+
+:warn
+echo   [WARN] %~1
+set "WARNED=1"
+exit /b 0
+
+rem ---------- system ----------
 :refresh_path
-if exist "%CARGO_BIN%" set "PATH=%CARGO_BIN%;%PATH%"
-if exist "%ProgramFiles%\Git\cmd" set "PATH=%ProgramFiles%\Git\cmd;%PATH%"
-for /d %%d in ("%ProgramFiles%\Rust stable MSVC*") do call set "PATH=%%d\bin;%%PATH%%"
+for /f "usebackq delims=" %%P in (`powershell -NoProfile -Command "[Environment]::GetEnvironmentVariable('Path','Machine')+';'+[Environment]::GetEnvironmentVariable('Path','User')"`) do set "PATH=%%P;%USERPROFILE%\.cargo\bin;%ORIGPATH%"
 exit /b 0
 
-:git_winget
-winget install --id Git.Git -e --accept-package-agreements --accept-source-agreements >>"%LOG%" 2>&1
+rem winget_install ID NAME
+:winget_install
+where winget >nul 2>&1 || exit /b 1
+winget list --id %~1 -e --accept-source-agreements >nul 2>&1 && (
+    echo   [ OK ] %~2 already installed
+    exit /b 0
+)
+echo   [ .. ] Installing %~2
+winget install --id %~1 -e --accept-package-agreements --accept-source-agreements
+if errorlevel 1 (
+    echo   [FAIL] %~2
+    exit /b 1
+)
+echo   [ OK ] %~2
+call :refresh_path
 exit /b 0
 
-:rust_winget
-set "ID=Rustlang.Rust.MSVC"
-if "%RUST%"=="rustup" set "ID=Rustlang.Rustup"
-winget install --id %ID% -e --accept-package-agreements --accept-source-agreements >>"%LOG%" 2>&1
-exit /b 0
+:requirements
+if not "%UPDATE_SYSTEM%"=="1" goto :req_git
+echo   [ .. ] Updating system (may take a while)
+winget upgrade --all --accept-package-agreements --accept-source-agreements
+if errorlevel 1 call :warn "System update failed or was incomplete."
 
-:git_curl
-set "PATTERN=-64-bit.exe"
-if /i "%PROCESSOR_ARCHITECTURE%"=="ARM64" set "PATTERN=-arm64.exe"
-set "JSON=%TEMP%\git-release.json"
-curl.exe -fsSL -o "%JSON%" https://api.github.com/repos/git-for-windows/git/releases/latest >>"%LOG%" 2>&1
-if errorlevel 1 exit /b 1
-set "GIT_URL="
-for /f "usebackq delims=" %%u in (`powershell -NoProfile -Command "(Get-Content -Raw '%JSON%' | ConvertFrom-Json).assets | Where-Object { $_.name -like 'Git-*%PATTERN%' } | Select-Object -First 1 -ExpandProperty browser_download_url"`) do set "GIT_URL=%%u"
-if not defined GIT_URL exit /b 1
-curl.exe -fL --progress-bar -o "%TEMP%\git-setup.exe" "%GIT_URL%"
-if errorlevel 1 exit /b 1
-"%TEMP%\git-setup.exe" /VERYSILENT /NORESTART
-exit /b 0
+:req_git
+where git >nul 2>&1 || call :winget_install Git.Git git
+set "ERR=git is required and could not be installed. Is winget (App Installer) available?"
+where git >nul 2>&1 || exit /b 1
 
-:rust_curl
-rem sem winget, os dois vem pelo rustup-init; "cargo" usa o perfil minimo
-set "ARCH=x86_64"
-if /i "%PROCESSOR_ARCHITECTURE%"=="ARM64" set "ARCH=aarch64"
-curl.exe -fL --progress-bar -o "%TEMP%\rustup-init.exe" https://win.rustup.rs/%ARCH%
-if errorlevel 1 exit /b 1
-set "PROFILE=default"
-if "%RUST%"=="cargo" set "PROFILE=minimal"
-"%TEMP%\rustup-init.exe" -y --profile %PROFILE% >>"%LOG%" 2>&1
-exit /b 0
+if "%RUST%"=="rustup" goto :req_rustup
+where cargo >nul 2>&1 && goto :req_cc
+call :winget_install Rustlang.Rust.MSVC cargo && goto :req_cargo_check
+call :warn "Could not install cargo, trying rustup."
 
-:build_tools
-rem o Rust no Windows precisa do linker do Visual Studio Build Tools
+:req_rustup
+where rustup >nul 2>&1 || call :winget_install Rustlang.Rustup rustup
+call :refresh_path
+where rustup >nul 2>&1 && rustup default stable-msvc
+if errorlevel 1 call :warn "rustup setup failed, trying the cargo already on the system."
+
+:req_cargo_check
+call :refresh_path
+set "ERR=cargo is not available. Open a new terminal and try again."
+where cargo >nul 2>&1 || exit /b 1
+
+:req_cc
+rem Rust on Windows needs the Visual Studio C++ Build Tools
 set "VSWHERE=%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe"
-set "COMPONENT=Microsoft.VisualStudio.Component.VC.Tools.x86.x64"
-if /i "%PROCESSOR_ARCHITECTURE%"=="ARM64" set "COMPONENT=Microsoft.VisualStudio.Component.VC.Tools.ARM64"
-set "HAS_VC="
-if exist "%VSWHERE%" for /f "usebackq delims=" %%i in (`"%VSWHERE%" -products * -requires %COMPONENT% -property installationPath`) do set "HAS_VC=1"
-if defined HAS_VC exit /b 0
-echo   [ .. ] Instalando Visual Studio Build Tools, pode demorar...
-set "VS_ARGS=--passive --wait --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended"
-if /i "%PROCESSOR_ARCHITECTURE%"=="ARM64" set "VS_ARGS=%VS_ARGS% --add %COMPONENT%"
-if "%METHOD%"=="curl" goto :vs_curl
-winget install --id Microsoft.VisualStudio.2022.BuildTools -e --accept-package-agreements --accept-source-agreements --override "%VS_ARGS%" >>"%LOG%" 2>&1
-exit /b 0
-:vs_curl
-curl.exe -fL --progress-bar -o "%TEMP%\vs_BuildTools.exe" https://aka.ms/vs/17/release/vs_BuildTools.exe
+set "VSPATH="
+if exist "%VSWHERE%" for /f "usebackq delims=" %%V in (`"%VSWHERE%" -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do set "VSPATH=%%V"
+if defined VSPATH goto :req_optional
+echo   [ .. ] Installing C++ Build Tools (large download)
+winget install --id Microsoft.VisualStudio.2022.BuildTools -e --force --accept-package-agreements --accept-source-agreements --override "--wait --passive --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended"
+set "ERR=Install the Visual Studio C++ Build Tools (Desktop development with C++), then run again."
 if errorlevel 1 exit /b 1
-"%TEMP%\vs_BuildTools.exe" %VS_ARGS%
+
+:req_optional
+if "%O_cava%"=="1" call :winget_install karlstav.cava cava || call :warn "cava was not installed."
+if "%O_vim%"=="1" call :winget_install vim.vim vim || call :warn "vim was not installed."
+if "%O_neovim%"=="1" call :winget_install Neovim.Neovim neovim || call :warn "neovim was not installed."
+if "%O_code%"=="1" call :winget_install Microsoft.VisualStudioCode code || call :warn "code was not installed."
+if "%O_python%"=="1" call :winget_install Python.Python.3.13 python || call :warn "python was not installed."
 exit /b 0
 
-rem um cava ja instalado faz o winget retornar erro, por isso o "list"
-:cava_winget
-winget list --id karlstav.cava -e >nul 2>&1
-if not errorlevel 1 exit /b 0
-winget install --id karlstav.cava -e --accept-package-agreements --accept-source-agreements >>"%LOG%" 2>&1
-exit /b %errorlevel%
+rem ---------- project ----------
+:get_project
+for %%N in (ArtexExplorer ArtexExplorerCli) do if exist "%USERPROFILE%\%%N\Cargo.toml" (
+    set "PROJECT=%USERPROFILE%\%%N"
+    goto :pull
+)
+set "PROJECT=%USERPROFILE%\ArtexExplorer"
+echo   [ .. ] Cloning into %PROJECT%
+set "ERR=git clone failed."
+git clone "%REPO_URL%" "%PROJECT%" || exit /b 1
+exit /b 0
+:pull
+echo   [ .. ] Updating %PROJECT% (git pull)
+git -C "%PROJECT%" pull --ff-only || call :warn "git pull failed, building the local copy."
+exit /b 0
 
-:cava_curl
-curl.exe -fL --progress-bar -o "%TEMP%\cava.msi" https://github.com/karlstav/cava/releases/latest/download/cava_win_x64_install.msi
-if errorlevel 1 exit /b 1
-msiexec /i "%TEMP%\cava.msi" /passive /norestart
-exit /b %errorlevel%
+:build_and_install
+set "DEST="
+for /f "delims=" %%B in ('where ArtexExplorer.exe 2^>nul') do if not defined DEST set "DEST=%%B"
+if not defined DEST set "DEST=%LOCALAPPDATA%\Programs\ArtexExplorer\ArtexExplorer.exe"
+set "OUT=%TEMP%\artex-build-%RANDOM%"
 
-rem ================= erros =================
-:no_tools
-echo Aviso: nem winget nem curl.exe foram encontrados.
-echo Instale o "App Installer" pela Microsoft Store e rode de novo.
-goto :end_error
-:fail_git
-echo   [ERRO] Nao foi possivel instalar o git.
-goto :end_error
-:fail_rust
-echo   [ERRO] Nao foi possivel instalar o %RUST%.
-goto :end_error
-:fail_clone
-echo   [ERRO] Falha no git clone.
-goto :end_error
-:fail_build
-popd
-if exist "%EXE%.old" if not exist "%EXE%" move /y "%EXE%.old" "%EXE%" >nul
-echo   [ERRO] Falha no cargo install.
-goto :end_error
-:fail_bin
-echo   [ERRO] Binario nao encontrado em %ROOT%\bin
-:end_error
-echo   Log: %LOG%
-if not defined AUTO pause
+echo.
+echo   Building ArtexExplorer...
+echo.
+cargo install --path "%PROJECT%" --root "%OUT%" --locked --force
+set "ERR=Build failed. Check the messages above. Cargo may be too old (1.85+ needed): try rustup."
+if errorlevel 1 goto :build_fail
+
+for %%D in ("%DEST%") do set "DESTDIR=%%~dpD"
+set "DESTDIR=%DESTDIR:~0,-1%"
+if not exist "%DESTDIR%" mkdir "%DESTDIR%"
+
+rem a running .exe cannot be overwritten, but it can be renamed
+del /q "%DEST%.old" >nul 2>&1
+if exist "%DEST%" move /y "%DEST%" "%DEST%.old" >nul 2>&1
+copy /y "%OUT%\bin\ArtexExplorer.exe" "%DEST%" >nul
+set "ERR=Could not copy the binary to %DEST%"
+if errorlevel 1 goto :copy_fail
+del /q "%DEST%.old" >nul 2>&1
+rmdir /s /q "%OUT%"
+set "BIN=%DEST%"
+
+rem add the folder to the user PATH
+powershell -NoProfile -Command "$d=$env:DESTDIR; $p=''+[Environment]::GetEnvironmentVariable('Path','User'); $m=''+[Environment]::GetEnvironmentVariable('Path','Machine'); if((($p+';'+$m) -split ';') -notcontains $d){[Environment]::SetEnvironmentVariable('Path', ($p.TrimEnd(';')+';'+$d).TrimStart(';'), 'User')}"
+if errorlevel 1 call :warn "Could not add ArtexExplorer to PATH."
+exit /b 0
+
+:copy_fail
+if exist "%DEST%.old" move /y "%DEST%.old" "%DEST%" >nul 2>&1
+:build_fail
+rmdir /s /q "%OUT%" >nul 2>&1
 exit /b 1

@@ -109,7 +109,7 @@ impl App {
             KeyCode::Char('/') => Comando::AskArtexCommand,
             KeyCode::Char('d') => Comando::AskDelete,
             KeyCode::Char('z') => Comando::AskArchive,
-
+            KeyCode::Char('t' | 'T') => Comando::OpenThemes,
             KeyCode::Char(' ') => Comando::Mark(Mark::Select),
             KeyCode::Char('F' | 'f') => Comando::AskFind,
             KeyCode::Char(ch) if ch.eq_ignore_ascii_case(&'c') && !shifted => {

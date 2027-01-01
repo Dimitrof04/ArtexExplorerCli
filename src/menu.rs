@@ -8,7 +8,7 @@ use crate::{
     archive::{self, Kind},
     command::Comando,
     config::Config,
-    lang, open, update, util,
+    lang, open, theme, update, util,
 };
 
 /// O que fazer quando o destino já existe.
@@ -58,7 +58,11 @@ impl Menu {
             label: lang::t("menu.CloseMenu").into(),
             action: Comando::CloseMenu,
         });
-        Self { title: title.into(), items, sel }
+        Self {
+            title: title.into(),
+            items,
+            sel,
+        }
     }
     pub fn handle_key(&mut self, k: KeyEvent) -> MenuResult {
         match k.code {
@@ -106,31 +110,28 @@ pub fn open_menu_file(cfg: &Config, path: &Path) -> Menu {
         add(lang::t("menu.run"), Comando::Run(p.clone()));
     }
     if archive::is_archive(path) {
-        add(
-            lang::t("menu.unpack"),
-            Comando::Unpack(p.clone()),
-        );
+        add(lang::t("menu.unpack"), Comando::Unpack(p.clone()));
     }
-    add(
-        lang::t("menu.open_system"),
-        Comando::System(p.clone()),
-    );
+    add(lang::t("menu.open_system"), Comando::System(p.clone()));
     if open::nano_available() {
         add(lang::t("menu.open_nano"), Comando::Nano(p.clone()));
     }
-    add(
-        lang::t("menu.native_ro"),
-        Comando::Native(p.clone(), true),
-    );
-    add(
-        lang::t("menu.native_rw"),
-        Comando::Native(p.clone(), false),
-    );
+    add(lang::t("menu.native_ro"), Comando::Native(p.clone(), true));
+    add(lang::t("menu.native_rw"), Comando::Native(p.clone(), false));
+    for ed in open::Editor::ALL {
+        if ed.available() {
+            add(lang::t(ed.lang_key()), Comando::Editor(p.clone(), ed));
+        }
+    }
     let default_sel = cfg
         .get_as::<usize>("General", "DefaultOpen")
         .unwrap_or(0)
         .min(items.len().saturating_sub(1));
-    Menu::new(lang::tf("menu.open_title", &[&name_of(path)]), items, default_sel)
+    Menu::new(
+        lang::tf("menu.open_title", &[&name_of(path)]),
+        items,
+        default_sel,
+    )
 }
 
 pub fn open_menu_disk(cfg: &Config) -> Menu {
@@ -208,20 +209,35 @@ pub fn archive_menu(paths: Vec<PathBuf>, dest: &Path) -> Menu {
 
 pub fn update_menu() -> Menu {
     let installed = update::install_dir().is_some();
-    let first = if installed { "menu.UpdGitPull" } else { "menu.Install" };
-    let second = if installed { "menu.UpdDowload" } else { "menu.DowloadNewVersion" };
+    let first = if installed {
+        "menu.UpdGitPull"
+    } else {
+        "menu.Install"
+    };
+    let second = if installed {
+        "menu.UpdDowload"
+    } else {
+        "menu.DowloadNewVersion"
+    };
 
     let items = vec![
-        Item { label: lang::t(first).into(), action: Comando::UpdInstall },
-        Item { label: lang::t(second).into(), action: Comando::UpdDowload },
+        Item {
+            label: lang::t(first).into(),
+            action: Comando::UpdInstall,
+        },
+        Item {
+            label: lang::t(second).into(),
+            action: Comando::UpdDowload,
+        },
     ];
     Menu::new(lang::t("menu.UpdTitle"), items, 0)
 }
 
 pub fn finish_update_menu() -> Menu {
-    let items = vec![
-        Item { label: lang::t("menu.RestartProgam").into(), action: Comando::UpdRestart },
-    ];
+    let items = vec![Item {
+        label: lang::t("menu.RestartProgam").into(),
+        action: Comando::UpdRestart,
+    }];
     Menu::new(lang::t("menu.UpdTitle"), items, 0)
 }
 
@@ -241,6 +257,31 @@ pub fn language_menu() -> Menu {
         .map(|d| d.display().to_string())
         .unwrap_or_else(|| "?".into());
     Menu::new(lang::tf("menu.language_title", &[&dir]), items, sel)
+}
+
+/// Menu de temas: Default + uma entrada por categoria do themes.jsonc.
+pub fn theme_menu() -> Menu {
+    let mut items = vec![Item {
+        label: "Default".into(),
+        action: Comando::SetTheme("Default".into()),
+    }];
+    items.extend(theme::categories().into_iter().map(|c| Item {
+        label: format!("{c} >"),
+        action: Comando::OpenThemeCategory(c.to_string()),
+    }));
+    Menu::new(lang::t("menu.theme_title"), items, 0)
+}
+
+pub fn theme_category_menu(category: &str) -> Menu {
+    let items = theme::all()
+        .iter()
+        .filter(|t| t.category == category)
+        .map(|t| Item {
+            label: t.name.clone(),
+            action: Comando::SetTheme(t.name.clone()),
+        })
+        .collect();
+    Menu::new(category, items, 0)
 }
 
 pub fn find_scope_menu(query: &str) -> Menu {
@@ -273,7 +314,11 @@ pub fn find_results_menu(query: &str, root: &Path, results: Vec<(PathBuf, bool)>
             }
         })
         .collect();
-    Menu::new(lang::tf("menu.find_results_title", &[&query, &count]), items, 0)
+    Menu::new(
+        lang::tf("menu.find_results_title", &[&query, &count]),
+        items,
+        0,
+    )
 }
 
 /// Menu do V quando já existe um item com o mesmo nome no destino.

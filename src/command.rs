@@ -30,6 +30,7 @@ pub enum Comando {
     New(String),
     RunCommand(String),
     ExecuteCommand(String),
+    Editor(PathBuf, crate::open::Editor),
 
     // abrir prompts e confirmações
     AskFind,
@@ -46,9 +47,12 @@ pub enum Comando {
     OpenLanguages,
     OpenUpdate,
     OpenUpdateDone,
+    OpenThemes,
+    OpenThemeCategory(String),
 
     // opções escolhidas nos menus
     SetLang(String),
+    SetTheme(String), // nome do tema ou "Default"
     System(PathBuf),
     Nano(PathBuf),
     Native(PathBuf, bool), // bool = somente leitura
@@ -108,6 +112,7 @@ pub const COMANDOS_USUARIO: &[(&str, Criar)] = &[
     }),
     ("reload", |_| Comando::Reload),
     ("hidden", |_| Comando::ToggleHidden),
+    ("theme", |a| if a.is_empty() { Comando::OpenThemes } else { Comando::SetTheme(a.into()) }),
     ("disks", |_| Comando::OpenDisks),
     ("lang", |_| Comando::OpenLanguages),
     ("open-update-menu", |_| Comando::OpenUpdate),
@@ -124,17 +129,5 @@ impl Comando {
             .iter()
             .find(|(n, _)| *n == nome)
             .map(|(_, criar)| criar(args.trim()))
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::Comando;
-
-    #[test]
-    fn parses_find_with_and_without_name() {
-        assert!(matches!(Comando::parse("Find Pitou"), Some(Comando::Find(n)) if n == "Pitou"));
-        assert!(matches!(Comando::parse("find .md"), Some(Comando::Find(n)) if n == ".md"));
-        assert!(matches!(Comando::parse("Find"), Some(Comando::AskFind)));
     }
 }

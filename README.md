@@ -21,7 +21,7 @@
 ### [**10** ~ Official Languages](#official-languages)
 ### [**11** ~ License ](#license)
 
-> ![NOTE]
+> [!NOTE]
 > "Intem" means that the object in question can be a folder, subfolder, or file.
 
 # Themes
@@ -104,7 +104,7 @@ Right = "{version}"
 TextColor = #e600ff
 Background = #ffffff
 [Selected]
-Background = #f88bf8
+Background = #000000
 TextColor = #ee00ff
 [File]
 format = "{index} {Fname} <R> {$Intens} {size} {date} {bar}{%%}"
@@ -131,7 +131,7 @@ curl -fsSL https://raw.githubusercontent.com/Dimitrof04/ArtexExplorerCli/refs/he
 
 ```sh
 ArtexExplorer
-# or by specifying an initial directory:
+
 ArtexExplorer /path/to/directory
 ```
 
@@ -158,6 +158,7 @@ ArtexExplorer /path/to/directory
 | **P** | To shorten the path |
 | **Z** | pack or unpack a selectes or a selected cursor intem |
 | **L** | Opens the language menu |
+| **T** | Open the Theme Menu |
 | **:** | Run command |
 | **U** | Update ArtexExplorer |
 | **G** | go to a folder : `(cd)` |
@@ -167,22 +168,30 @@ ArtexExplorer /path/to/directory
 | **Ctrl+S** | Save a file in the editor |
 | **Ctrl+C** | Exit **ArtexExplorer** immediately |
 
-### [All the keys are on this page](https://github.com/Dimitrof04/ArtexExplorerCli/wiki/Keys)
-
 ## ArtexCommands
-| Commando | Descricao |
+
+| Command | Description |
 | --- | --- |
-| **Gotodir** | Ir pra uma pasta |
-| **Runcommand** | Rodar um comando |
-| **New** | Criar uma intem |
-| **Rename** | Renomear um intem |
-| **Delete** | Deletar um intem |
-| `Reload` | ??? (desconhecido) |
-| **Hidden** | Trocar a visibilidade de Intem escondidos |
-| **Disks** | Mostra Menu de Discos / Particoes |
-| **Lang** | Mostra Menu de liguagens disponiveis |
-| **Update** | Mostra Menu de instalacao ou atualizacao |
-| **open-releases** | Abrir a pagina de relese no navegador |
+| **AskGotoDir** | Open the go-to-directory prompt or navigate directly to the folder |
+| **AskRunCommand** | Open the command prompt or execute the command directly |
+| **AskNew** | Open the create-item prompt or create the item directly |
+| **AskRename** | Open the rename-item prompt |
+| **AskDelete** | Open the delete confirmation prompt |
+| **AskFind** | Open the search prompt |
+| **Find** | Open the search prompt or search by term |
+| **GotoDir** | Go to a folder |
+| **RunCommand** | Run a command |
+| **New** | Create an item |
+| **Rename** | Rename an item |
+| **Delete** | Delete an item |
+| **Reload** | Reload configuration / state |
+| **Hidden** | Toggle visibility of hidden items |
+| **Theme** | Open the themes menu or apply a theme |
+| **Disks** | Show the disks / partitions menu |
+| **Lang** | Show the available languages menu |
+| **OpenUpdateMenu** | Open the update menu |
+| **Update** | Start installation or update |
+| **OpenReleases** | Open the releases page in the browser |
 > Os ArtexCommands aceita letras `MAIUSCULAS` e `minusculas`
 ## Configs
 > [!Note]
@@ -226,7 +235,7 @@ ArtexExplorer /path/to/directory
 #### - **Windows:** `%LOCALAPPDATA%\ArtexExplorer\Fan_Languages\`
 #### - **macOS:** `~/Library/Application Support/ArtexExplorer/Fan_Languages/`
 
-> ![IMPORTANT]
+> [!IMPORTANT]
 > To use a fan-made language, simply place the .json file(s) inside the "Fan_Languages" folder.
 
 # Alerts

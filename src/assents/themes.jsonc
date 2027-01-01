@@ -1,0 +1,324 @@
+// Manual:
+// Este arquivo organiza temas como listas de linhas INI. Cada item da lista
+// vira uma linha quando copiado para o Config.ini. Mantenha as aspas e os
+// caracteres exatamente como estão; linhas vazias separam as seções.
+//
+// "Events" contém temas de eventos e datas comemorativas.
+// "Themes" contém os demais temas do README.
+// Para usar um tema, copie todas as linhas da lista correspondente para o
+// Config.ini da instalação e reinicie o ArtexExplorer.
+// O tema "Default" usa os valores padrão do Config.ini e por isso não precisa
+// de um bloco próprio.
+
+{
+  "Themes": {
+    "Moon": [
+      "[General]",
+      "Corner = #",
+      "selected = ●",
+      "BarFill = ●",
+      "BarEmpty = ○",
+      "",
+      "[TopBar]",
+      "Left = \"● {path} | {username}\"",
+      "Right = \"{selected}/{total} ○\"",
+      "",
+      "[Normal]",
+      "TextColor = #2ed5ff",
+      "",
+      "[Selected]",
+      "Background = #2ed5ff"
+    ],
+    "DragonFruit": [
+      "[General]",
+      "Maxfloat = 1",
+      "Mode = Linux",
+      "Corner = @",
+      "ClosePath = 1",
+      "",
+      "[TopBar]",
+      "Left = \"{username} {path}\"",
+      "Center = \"{dd}/{mm} | {hh}:{mn}:{ss}\"",
+      "Right = \"{selected} | {total}\"",
+      "",
+      "[BottomBar]",
+      "Right = \"{version}\"",
+      "",
+      "[Normal]",
+      "Background = #ff00bf",
+      "TextColor = #771259",
+      "",
+      "[Selected]",
+      "Background = #771259",
+      "TextColor = #ff00bf"
+    ],
+    "Toxic": [
+      "[General]",
+      "BarFill = ☢",
+      "BarEmpty = ⚠",
+      "[Normal]",
+      "Background = #000000",
+      "TextColor = #25f169",
+      "[Selected]",
+      "Background = #25f169",
+      "TextColor = #000000",
+      "[File]",
+      "format = \"<S> {Fname} <R> {size} {$Intens + Nuclear Items} :{bar}: \""
+    ],
+    "My Config Exemple : ": [
+      "[General]",
+      "BarFill = ●",
+      "BarEmpty = ○",
+      "BarWidth = 7",
+      "multpliselected = $",
+      "",
+      "[TopBar]",
+      "Left = \"> {path}\"",
+      "Right = \"○ {selected}/{total} ○\"",
+      "Center = \"{mm}/{dd}/{yy} | {hh}:{mn}:{ss}\"",
+      "",
+      "[BottomBar]",
+      "Left = \"{OS} {PType}\"",
+      "Center = \"{$cava=50}\"",
+      "Right = \"{version}\"",
+      "",
+      "[Normal]",
+      "TextColor = #e600ff",
+      "Background = #ffffff",
+      "",
+      "[Selected]",
+      "Background = #000000",
+      "TextColor = #ee00ff",
+      "",
+      "[File]",
+      "format = \"{index} {Fname} <R> {$Intens} {size} {date} {bar}{%%}\""
+    ],
+  },
+  "Events": {
+    "Christmas 2026": [
+      "[General]",
+      "Corner = +",
+      "BarFill = ●",
+      "BarEmpty = ○",
+      "BarWidth = 7",
+      "",
+      "[TopBar]",
+      "Left = \"> {path}\"",
+      "Right = \"○ {selected}/{total} ○\"",
+      "Center = \"~ Merry Christmas {username} ~\"",
+      "",
+      "[Normal]",
+      "TextColor = #8bff59",
+      "",
+      "[Selected]",
+      "Background = #ffffff",
+      "TextColor = #b80808",
+      "",
+      "[File]",
+      "format = \"{Fname} <R> {$Intens + Presents} {size} {date} {bar}{%%}\""
+    ],
+    // "New Year 2027": [
+    //   "[General]",
+    //   "Maxfloat = 2",
+    //   "Corner = +",
+    //   "selected = >",
+    //   "multpliselected = ✺",
+    //   "BarFill = ✦",
+    //   "BarEmpty = ~",
+    //   "BarWidth = 5",
+    //   "",
+    //   "[TopBar]",
+    //   "Left = \"{path}\"",
+    //   "Center = \"<S> ~ HAPPY NEW YEAR!!! {username} ~ <n>\"",
+    //   "Right = \"{selected}/{total}\"",
+    //   "",
+    //   "[BottomBar]",
+    //   "Center = \"<S> ~~✦ Welcome to 2027 ✦~~ <n>\"",
+    //   "",
+    //   "[Normal]",
+    //   "TextColor = #a05ecb",
+    //   "",
+    //   "[Selected]",
+    //   "Background = #000000",
+    //   "TextColor = #6a00ff",
+    //   "",
+    //   "[File]",
+    //   "format = \"{index} {Fname} <R> {size} {$Intens + Firework} ✦{bar}✦\""
+    // ]
+  },
+  "Lgtb": {
+    "Rainbow": [
+      "[General]",
+      "TerminalTransparancy = 0",
+      "",
+      "[Normal]",
+      "Background = <C1#E40303><C2#FF8C00><C3#FFED00><C4#008026><C5#004CFF><C6#732982><Cs>",
+      "TextColor = <C1#FFFFFF><C2#000000><C3#000000><C4#FFFFFF><C5#FFFFFF><C6#FFFFFF><Cs>",
+      "",
+      "[Selected]",
+      "Background = #333333",
+      "TextColor = #ffffff"
+    ],
+    "Rainbow Text": [
+      "[Normal]",
+      "TextColor = <C1#E40303><C2#FF8C00><C3#FFED00><C4#008026><C5#004CFF><C6#AB7FB4><Cs>"
+    ],
+    "Lesbian": [
+      "[General]",
+      "TerminalTransparancy = 0",
+      "",
+      "[Normal]",
+      "Background = <C1#D52D00><C2#EF7627><C3#FF9A56><C4#FFFFFF><C5#D162A4><C6#B55690><C7#A30262><Cs>",
+      "TextColor = <C1#FFFFFF><C2#000000><C3#000000><C4#000000><C5#000000><C6#000000><C7#FFFFFF><Cs>",
+      "",
+      "[Selected]",
+      "Background = #333333",
+      "TextColor = #ffffff"
+    ],
+    "Lesbian Text": [
+      "[Normal]",
+      "TextColor = <C1#D52D00><C2#EF7627><C3#FF9A56><C4#FFFFFF><C5#D162A4><C6#B55690><C7#C867A1><Cs>"
+    ],
+    "Gay": [
+      "[General]",
+      "TerminalTransparancy = 0",
+      "",
+      "[Normal]",
+      "Background = <C1#078D70><C2#26CEAA><C3#98E8C1><C4#FFFFFF><C5#7BADE2><C6#5049CC><C7#3D1A78><Cs>",
+      "TextColor = <C1#000000><C2#000000><C3#000000><C4#000000><C5#000000><C6#FFFFFF><C7#FFFFFF><Cs>",
+      "",
+      "[Selected]",
+      "Background = #333333",
+      "TextColor = #ffffff"
+    ],
+    "Gay Text": [
+      "[Normal]",
+      "TextColor = <C1#078D70><C2#26CEAA><C3#98E8C1><C4#FFFFFF><C5#7BADE2><C6#5049CC><C7#8B76AE><Cs>"
+    ],
+    "Bisexual": [
+      "[General]",
+      "TerminalTransparancy = 0",
+      "",
+      "[Normal]",
+      "Background = <C1#D60270><C2#D60270><C3#9B4F96><C4#0038A8><C5#0038A8><Cs>",
+      "TextColor = <C1#FFFFFF><C2#FFFFFF><C3#FFFFFF><C4#FFFFFF><C5#FFFFFF><Cs>",
+      "",
+      "[Selected]",
+      "Background = #333333",
+      "TextColor = #ffffff"
+    ],
+    "Bisexual Text": [
+      "[Normal]",
+      "TextColor = <C1#D60270><C2#D60270><C3#9B4F96><C4#6688CB><C5#6688CB><Cs>"
+    ],
+    "Pansexual": [
+      "[General]",
+      "TerminalTransparancy = 0",
+      "",
+      "[Normal]",
+      "Background = <C1#FF218C><C2#FFD800><C3#21B1FF><Cs>",
+      "TextColor = <C1#000000><C2#000000><C3#000000><Cs>",
+      "",
+      "[Selected]",
+      "Background = #333333",
+      "TextColor = #ffffff"
+    ],
+    "Pansexual Text": [
+      "[Normal]",
+      "TextColor = <C1#FF218C><C2#FFD800><C3#21B1FF><Cs>"
+    ],
+    "Abrosexual": [
+      "[General]",
+      "TerminalTransparancy = 0",
+      "",
+      "[Normal]",
+      "Background = <C1#75CA91><C2#B3E4C7><C3#FFFFFF><C4#E695B5><C5#D9446E><Cs>",
+      "TextColor = <C1#000000><C2#000000><C3#000000><C4#000000><C5#000000><Cs>",
+      "",
+      "[Selected]",
+      "Background = #333333",
+      "TextColor = #ffffff"
+    ],
+    "Abrosexual Text": [
+      "[Normal]",
+      "TextColor = <C1#75CA91><C2#B3E4C7><C3#FFFFFF><C4#E695B5><C5#D9446E><Cs>"
+    ],
+    "Trans": [
+      "[General]",
+      "TerminalTransparancy = 0",
+      "",
+      "[Normal]",
+      "Background = <C1#5BCEFA><C2#F5A9B8><C3#FFFFFF><C4#F5A9B8><C5#5BCEFA><Cs>",
+      "TextColor = <C1#000000><C2#000000><C3#000000><C4#000000><C5#000000><Cs>",
+      "",
+      "[Selected]",
+      "Background = #333333",
+      "TextColor = #ffffff"
+    ],
+    "Trans Text": [
+      "[Normal]",
+      "TextColor = <C1#5BCEFA><C2#F5A9B8><C3#FFFFFF><C4#F5A9B8><C5#5BCEFA><Cs>"
+    ],
+    "Non-Binary": [
+      "[General]",
+      "TerminalTransparancy = 0",
+      "",
+      "[Normal]",
+      "Background = <C1#FCF434><C2#FFFFFF><C3#9C59D1><C4#2C2C2C><Cs>",
+      "TextColor = <C1#000000><C2#000000><C3#000000><C4#FFFFFF><Cs>",
+      "",
+      "[Selected]",
+      "Background = #333333",
+      "TextColor = #ffffff"
+    ],
+    "Non-Binary Text": [
+      "[Normal]",
+      "TextColor = <C1#FCF434><C2#FFFFFF><C3#9C59D1><C4#808080><Cs>"
+    ],
+    "Intersex": [
+      "[General]",
+      "TerminalTransparancy = 0",
+      "",
+      "[Normal]",
+      "Background = <C1#FFD800><C2#FFD800><C3#7902AA><C4#FFD800><C5#FFD800><Cs>",
+      "TextColor = <C1#000000><C2#000000><C3#FFFFFF><C4#000000><C5#000000><Cs>",
+      "",
+      "[Selected]",
+      "Background = #333333",
+      "TextColor = #ffffff"
+    ],
+    "Intersex Text": [
+      "[Normal]",
+      "TextColor = <C1#FFD800><C2#FFD800><C3#AF67CC><C4#FFD800><C5#FFD800><Cs>"
+    ],
+    "Genderfluid": [
+      "[General]",
+      "TerminalTransparancy = 0",
+      "",
+      "[Normal]",
+      "Background = <C1#FF76A4><C2#FFFFFF><C3#C011D7><C4#000000><C5#2F3CBE><Cs>",
+      "TextColor = <C1#000000><C2#000000><C3#FFFFFF><C4#FFFFFF><C5#FFFFFF><Cs>",
+      "",
+      "[Selected]",
+      "Background = #333333",
+      "TextColor = #ffffff"
+    ],
+    "Genderfluid Text": [
+      "[Normal]",
+      "TextColor = <C1#FF76A4><C2#FFFFFF><C3#C011D7><C4#808080><C5#828AD8><Cs>"
+    ]
+  }
+}
+
+////////////////////////////
+
+// Novo jeito Complexo de Personalizar
+// <C?> # (troca o ? por id e hex) : <C1#ffffff>
+// <C?> # (troca o ? por um hex): <C#ffd400>
+// <C!> # (tira o efeito da Color e volta o normal)
+
+// vou dar um exeplo se tiver
+// Exemplo do divisor : C1 e C2
+// como sao 2, metade do fundo a cor do C1 e a outra do C2, (e isso ate 12)
+
+// <Cs> se esta tag tiver o dividor acaba na ultima linha da janela

@@ -9,13 +9,8 @@ use std::{
 
 use super::{App, Mark, Mode};
 use crate::{
-    archive,
-    command::Comando,
-    editor::Editor,
-    fsops,
-    input::LineInput,
-    lang, menu, open,
-    term, update,
+    archive, command::Comando, editor::Editor, fsops, input::LineInput, lang, menu, open, term,
+    theme, update,
 };
 
 impl App {
@@ -81,7 +76,8 @@ impl App {
                 if cmd.is_empty() {
                     return;
                 }
-                let result = term::box_size(true).and_then(|size| term::Term::spawn(&cmd, &self.cwd, size));
+                let result =
+                    term::box_size(true).and_then(|size| term::Term::spawn(&cmd, &self.cwd, size));
                 match result {
                     Ok(o) => self.mode = Mode::Output(Box::new(o)),
                     Err(e) => self.status = lang::tf("status.error.run", &[&e]),
@@ -103,7 +99,11 @@ impl App {
                 }
             }
             Comando::AskGoto => {
-                self.ask("prompt.goto", String::new(), Comando::GotoDir(String::new()));
+                self.ask(
+                    "prompt.goto",
+                    String::new(),
+                    Comando::GotoDir(String::new()),
+                );
             }
             Comando::AskCommand => {
                 let action = Comando::RunCommand(String::new());
@@ -136,7 +136,12 @@ impl App {
             Comando::OpenLanguages => self.mode = Mode::Menu(menu::language_menu()),
             Comando::OpenUpdate => self.mode = Mode::Menu(menu::update_menu()),
             Comando::OpenUpdateDone => self.mode = Mode::Menu(menu::finish_update_menu()),
+            Comando::OpenThemes => self.mode = Mode::Menu(menu::theme_menu()),
+            Comando::OpenThemeCategory(cat) => {
+                self.mode = Mode::Menu(menu::theme_category_menu(&cat));
+            }
             // ---- opções escolhidas nos menus
+            Comando::SetTheme(name) => self.set_theme(&name),
             Comando::SetLang(id) => {
                 // troca na hora: a tela lê os textos a cada redesenho
                 self.status = match lang::set(&id) {
@@ -157,6 +162,12 @@ impl App {
                     Err(e) => lang::tf("status.error.terminal", &[&e]),
                 };
                 self.invalidate_and_reload();
+            }
+            Comando::Editor(p, ed) => {
+                let res = term::suspend(|| open::editor(&p, ed));
+                if let Err(e) = res {
+                    eprintln!("erro: {}", e);
+                }
             }
             Comando::Native(p, readonly) => match Editor::open(&p, readonly) {
                 Ok(ed) => self.mode = Mode::Editor(Box::new(ed)),
@@ -211,7 +222,8 @@ impl App {
                 let Some((cmd, dir)) = update::install_command() else {
                     return;
                 };
-                let result = term::box_size(true).and_then(|size| term::Term::spawn(&cmd, &dir, size));
+                let result =
+                    term::box_size(true).and_then(|size| term::Term::spawn(&cmd, &dir, size));
                 match result {
                     Ok(o) => {
                         self.mode = Mode::Output(Box::new(o));
@@ -234,6 +246,23 @@ impl App {
                 self.mode = Mode::Normal;
             }
         }
+    }
+
+    fn set_theme(&mut self, name: &str) {
+        let (label, lines): (&str, &[String]) = if name.eq_ignore_ascii_case("default") {
+            ("Default", &[])
+        } else if let Some(t) = theme::find(name) {
+            (&t.name, &t.lines)
+        } else {
+            self.status = lang::tf("status.error.theme", &[&name]);
+            return;
+        };
+        let all: Vec<&[String]> = theme::all().iter().map(|t| t.lines.as_slice()).collect();
+        self.status = match self.config.apply_theme(lines, &all) {
+            Ok(()) => lang::tf("status.ok.theme_changed", &[&label]),
+            Err(e) => lang::tf("status.error.theme", &[&e]),
+        };
+        self.mode = Mode::Normal;
     }
 
     fn ask(&mut self, prompt_key: &'static str, buf: String, action: Comando) {

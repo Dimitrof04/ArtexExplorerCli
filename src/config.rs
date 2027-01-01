@@ -4,7 +4,8 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use std::env;
 use std::fs;
 use std::io;
-use std::path::{PathBuf};
+use std::path::{Path, PathBuf};
+use std::time::SystemTime;
 
 const APP_DIR_NAME: &str = "ArtexExplorer";
 const CONFIG_FILE_NAME: &str = "Config.ini";
@@ -16,6 +17,8 @@ pub struct Config {
     path: PathBuf,
     default_content: String,
     data: BTreeMap<String, BTreeMap<String, String>>,
+    /// Data de modificação e tamanho do arquivo na última leitura.
+    stamp: Option<(SystemTime, u64)>,
 }
 
 impl Config {
@@ -30,6 +33,7 @@ impl Config {
             path: path.into(),
             default_content: default_content.into(),
             data: BTreeMap::new(),
+            stamp: None,
         }
     }
 
@@ -60,6 +64,7 @@ impl Config {
             }
             fs::write(&self.path, &self.default_content)?;
             self.data = parse_active_values(&self.default_content);
+            self.stamp = file_stamp(&self.path);
             return Ok(());
         }
 
@@ -71,6 +76,47 @@ impl Config {
         }
 
         self.data = parse_active_values(&synced_content);
+        self.stamp = file_stamp(&self.path);
+        Ok(())
+    }
+
+    /// Relê o `.ini` se ele mudou no disco. Retorna `true` se algum valor mudou.
+    ///
+    /// Não escreve no arquivo (o usuário pode estar com ele aberto num editor):
+    /// keys faltantes são completadas só na memória. Se o arquivo sumir, estiver
+    /// vazio ou não puder ser lido, mantém os valores atuais e tenta de novo depois.
+    pub fn reload_if_changed(&mut self) -> bool {
+        let stamp = file_stamp(&self.path);
+        if stamp.is_none() || stamp == self.stamp {
+            return false;
+        }
+        let Ok(content) = fs::read_to_string(&self.path) else {
+            return false;
+        };
+        // vários editores zeram o arquivo antes de gravar o conteúdo novo
+        if content.trim().is_empty() {
+            return false;
+        }
+
+        let (synced, _) = sync_missing_keys(&content, &self.default_content);
+        let data = parse_active_values(&synced);
+        let changed = data != self.data;
+        self.data = data;
+        self.stamp = stamp;
+        changed
+    }
+
+    /// Aplica um tema no Config.ini, mexendo só nas keys que precisam mudar.
+    /// Keys que o tema novo não usa, mas que ainda estão com valor de algum tema,
+    /// voltam ao padrão. Lista vazia = tema "Default".
+    /// O `reload_if_changed` percebe a mudança e atualiza a tela.
+    pub fn apply_theme(&self, theme: &[String], all_themes: &[&[String]]) -> io::Result<()> {
+        let current = fs::read_to_string(&self.path)?;
+        let new = themed_content(&current, &self.default_content, theme, all_themes);
+        if new != current {
+            fs::write(self.path.with_extension("ini.bak"), &current)?;
+            fs::write(&self.path, new)?;
+        }
         Ok(())
     }
 
@@ -91,6 +137,11 @@ impl Config {
     pub fn get_as<T: std::str::FromStr>(&self, section: &str, key: &str) -> Option<T> {
         self.getconfig(section, key).and_then(|v| v.parse::<T>().ok())
     }
+}
+
+fn file_stamp(path: &Path) -> Option<(SystemTime, u64)> {
+    let meta = fs::metadata(path).ok()?;
+    Some((meta.modified().ok()?, meta.len()))
 }
 
 fn resolve_config_base_dir() -> io::Result<PathBuf> {
@@ -383,4 +434,153 @@ fn sync_missing_keys(current_content: &str, default_content: &str) -> (String, b
         out.push_str(line_ending);
     }
     (out, true)
+}
+
+/// (seção, key, valor limpo, linha original) de cada key ativa de um tema.
+fn theme_entries(lines: &[String]) -> Vec<(DefaultEntry, String)> {
+    let mut section_key = String::new();
+    let mut section_display = String::new();
+    let mut entries = Vec::new();
+    for line in lines {
+        match classify_line(line) {
+            LineKind::Section { normalized, display } => {
+                section_key = normalized;
+                section_display = display;
+            }
+            LineKind::ActiveKey { key, value } => entries.push((
+                DefaultEntry {
+                    section_key: section_key.clone(),
+                    section_display: section_display.clone(),
+                    key,
+                    raw_line: line.clone(),
+                },
+                clean_value(value),
+            )),
+            _ => {}
+        }
+    }
+    entries
+}
+
+/// Índices das linhas que definem a key: as ativas, ou a comentada (`#Key = v`).
+fn find_key(lines: &[String], section: &str, wanted: &str) -> Vec<usize> {
+    let mut current = String::new();
+    let (mut active, mut commented) = (Vec::new(), Vec::new());
+    for (idx, line) in lines.iter().enumerate() {
+        match classify_line(line) {
+            LineKind::Section { normalized, .. } => current = normalized,
+            LineKind::ActiveKey { key, .. } if current == section && key == wanted => {
+                active.push(idx)
+            }
+            LineKind::CommentedKey { key, has_space_after_prefix: false }
+                if current == section && key == wanted =>
+            {
+                commented.push(idx)
+            }
+            _ => {}
+        }
+    }
+    if active.is_empty() {
+        commented.truncate(1);
+        commented
+    } else {
+        active
+    }
+}
+
+fn active_value(line: &str) -> Option<String> {
+    match classify_line(line) {
+        LineKind::ActiveKey { value, .. } => Some(clean_value(value)),
+        _ => None,
+    }
+}
+
+/// Coloca uma key que ainda não existe no fim da sua seção (criando a seção se preciso).
+fn insert_key(lines: &mut Vec<String>, entry: &DefaultEntry) {
+    let mut current = String::new();
+    let mut after = None;
+    for (idx, line) in lines.iter().enumerate() {
+        match classify_line(line) {
+            LineKind::Section { normalized, .. } => {
+                current = normalized;
+                if current == entry.section_key {
+                    after = Some(idx);
+                }
+            }
+            LineKind::ActiveKey { .. } | LineKind::CommentedKey { .. }
+                if current == entry.section_key =>
+            {
+                after = Some(idx)
+            }
+            _ => {}
+        }
+    }
+    match after {
+        Some(idx) => lines.insert(idx + 1, entry.raw_line.clone()),
+        None => {
+            lines.push(String::new());
+            lines.push(format!("[{}]", entry.section_display));
+            lines.push(entry.raw_line.clone());
+        }
+    }
+}
+
+fn themed_content(
+    current: &str,
+    default_content: &str,
+    theme: &[String],
+    all_themes: &[&[String]],
+) -> String {
+    let eol = if current.contains("\r\n") { "\r\n" } else { "\n" };
+    let mut lines: Vec<String> = current.lines().map(str::to_string).collect();
+    let wanted = theme_entries(theme);
+    let defaults = collect_default_entries(default_content);
+    let known: Vec<_> = all_themes.iter().flat_map(|t| theme_entries(t)).collect();
+    let same = |a: &DefaultEntry, b: &DefaultEntry| a.section_key == b.section_key && a.key == b.key;
+
+    // 1. limpa o que sobrou do tema anterior
+    let mut done: HashSet<(&str, &str)> = HashSet::new();
+    for (entry, _) in &known {
+        if wanted.iter().any(|(w, _)| same(w, entry))
+            || !done.insert((&entry.section_key, &entry.key))
+        {
+            continue;
+        }
+        // de trás pra frente, para os índices continuarem válidos
+        for idx in find_key(&lines, &entry.section_key, &entry.key).into_iter().rev() {
+            let Some(value) = active_value(&lines[idx]) else {
+                continue;
+            };
+            // valor que nenhum tema usa = personalização sua, não toca
+            if !known.iter().any(|(k, v)| same(k, entry) && *v == value) {
+                continue;
+            }
+            match defaults.iter().find(|d| same(d, entry)) {
+                Some(d) if active_value(&d.raw_line).as_ref() == Some(&value) => {}
+                Some(d) => lines[idx] = d.raw_line.clone(),
+                None => {
+                    lines.remove(idx);
+                }
+            }
+        }
+    }
+
+    // 2. aplica só o que está diferente
+    for (entry, value) in &wanted {
+        let found = find_key(&lines, &entry.section_key, &entry.key);
+        if found.is_empty() {
+            insert_key(&mut lines, entry);
+        }
+        for idx in found {
+            if active_value(&lines[idx]).as_ref() != Some(value) {
+                lines[idx] = entry.raw_line.clone();
+            }
+        }
+    }
+
+    let mut out = lines.join(eol);
+    if current.ends_with('\n') {
+        out.push_str(eol);
+    }
+    out
 }

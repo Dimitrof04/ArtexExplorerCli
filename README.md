@@ -124,7 +124,7 @@ curl.exe -fsSLo "%TEMP%\install.bat" https://raw.githubusercontent.com/Dimitrof0
 ## Linux | MacOS | Termux
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/Dimitrof04/ArtexExplorerCli/refs/heads/main/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/Dimitrof04/ArtexExplorerCli/refs/heads/main/install.sh | bash
 ```
 
 ## To open or run after installation

@@ -1,4 +1,5 @@
 # ArtexExplorer
+<img width="256" height="256" alt="ArtexExplorerLogo" src="https://github.com/user-attachments/assets/f404d240-6666-4a2f-abee-74f61d353c91" />
 
 **Compatible and Stable**
 

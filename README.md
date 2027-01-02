@@ -246,6 +246,8 @@ ArtexExplorer /path/to/directory
 > [!Note]
 > Full guide on the wiki: [Config.lua](https://github.com/Dimitrof04/ArtexExplorerCli/wiki/Config_lua)
 
+#### [**EASY CONFIG**](https://github.com/Dimitrof04/ArtexExplorerCli-EasyConfig)
+
 ### General
 
 | Key | Type | Default |

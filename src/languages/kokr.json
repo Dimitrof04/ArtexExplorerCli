@@ -77,7 +77,7 @@
             "program_started": "프로그램이 시작되었습니다",
             "packed": "생성됨: {} ({})",
             "unpacked": "압축 해제 위치: {}",
-            "language_changed": "언어: {} (영구 적용: Config.ini에 Language = {})",
+            "language_changed": "언어: {} (영구 적용: Config.lua에 Language = {})",
             "command_done": "명령이 실행되었습니다"
         },
         "info": {

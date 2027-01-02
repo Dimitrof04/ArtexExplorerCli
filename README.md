@@ -3,7 +3,7 @@
 
 **Compatible and Stable**
 
-**Highly customizable via the `Config.ini` file**
+**Highly customizable via the `Config.lua` file**
 
 **Run in the `terminal`**
 
@@ -30,7 +30,7 @@
 <img src=src/assents/Default.PNG></img>
 ## **Moon**
 <img src=src/assents/Moon.PNG></img>
-```ini
+```lua
 [General]
 Corner = #
 selected = ●
@@ -46,7 +46,7 @@ Background = #2ed5ff
 ```
 ## **DragonFruit**
 <img src=src/assents/DragonFruit.PNG></img>
-```ini
+```lua
 [General]
 Maxfloat = 1
 Mode = Linux
@@ -67,7 +67,7 @@ TextColor = #ff00bf
 ```
 ## **Christmas 2026**
 <img src=src/assents/Christmas-2026.png></img>
-```ini
+```lua
 [General]
 Corner = +
 BarFill = ●
@@ -87,7 +87,7 @@ format = format = "{Fname} <R> {$Intens + Presents} {size} {date} {bar}{%%}"
 ```
 ## **My Config**
 <img src=src/assents/@Dimitrof04Config.PNG></img>
-```ini
+```lua
 [General]
 BarFill = ●
 BarEmpty = ○
@@ -115,11 +115,59 @@ format = "{index} {Fname} <R> {$Intens} {size} {date} {bar}{%%}"
 ## **! Although it is rare, if a version for your processor is not available on the "release" page, you will need to install the program**
 
 # Installation or Update
-> First steps and permanent language: [Getting Started]()
+
+1. [**Windows**](#windows)
+2. [**Arch Linux**](#archlinux-pkgbuild)
+3. [**Nix OS**](#nixos)
+4. [**Linux/Termux/MacOs**](#linux--macos--termux)
+> First steps and permanent language: [Getting Started](https://github.com/Dimitrof04/ArtexExplorerCli/wiki/FirstSteps)
 
 ## Windows
 ```sh
 curl.exe -fsSLo "%TEMP%\install.bat" https://raw.githubusercontent.com/Dimitrof04/ArtexExplorerCli/refs/heads/main/install.bat && "%TEMP%\install.bat"
+```
+
+## ArchLinux (PKGBUILD)
+```sh
+mkdir -p ~/.cache/AECINSTALLCACHE
+git clone https://github.com/Dimitrof04/ArtexExplorerCli.git ~/ArtexExplorerCli
+mv ~/ArtexExplorerCli/PKGBUILD-release ~/.cache/AECINSTALLCACHE/PKGBUILD
+cd ~/.cache/AECINSTALLCACHE
+makepkg -si # Install last-release
+rm -rf ~/.cache/AECINSTALLCACHE
+```
+> [!WARNING]
+> Unfortunately, the [AUR](https://aur.archlinux.org/) has disabled new user registrations, 
+> And since I didn't have an account,
+> it is currently not possible to install ArtexExplorer using **Yay** or **Paru**
+
+Unfortunately, the AUR has disabled new user registrations, and since I didn't have an account, 
+
+## NixOS 
+
+#### 1 First Open **/etc/nixos/configuration.nix**
+#### Add the following packages within systemPackages
+```nix
+environment.systemPackages = with pkgs; [
+    git # Required for installation
+    # Choose rustup or the 2 options below
+    rustup
+    # cargo
+    # rustc
+
+    # More good options to add too
+    cava
+    vim
+    neovim
+    vscode
+    python3
+  ];
+```
+#### 2 Now run these 3 commands
+```sh
+sudo nixos-rebuild switch --upgrade
+git clone https://github.com/Dimitrof04/ArtexExplorerCli.git ~/ArtexExplorerCli
+cd ~/ArtexExplorerCli && ./install.sh --AutoInstall
 ```
 
 ## Linux | MacOS | Termux
@@ -196,7 +244,7 @@ ArtexExplorer /path/to/directory
 > Os ArtexCommands aceita letras `MAIUSCULAS` e `minusculas`
 ## Configs
 > [!Note]
-> Full guide on the wiki: [Config.ini](https://github.com/Dimitrof04/ArtexExplorerCli/wiki/Config_ini)
+> Full guide on the wiki: [Config.lua](https://github.com/Dimitrof04/ArtexExplorerCli/wiki/Config_lua)
 
 ### General
 
@@ -217,17 +265,17 @@ ArtexExplorer /path/to/directory
 | **TerminalTransparancy** | `int` | 1 |
 
 # To see the Formated Flags, please visit our documentation (Wiki)!!
-## [Normal Flags](https://github.com/Dimitrof04/ArtexExplorerCli/wiki/Config_ini#22-normal-flags)
-## [Complax Flags](https://github.com/Dimitrof04/ArtexExplorerCli/wiki/Config_ini#23-complex-flags)
-## [Tag Flags](https://github.com/Dimitrof04/ArtexExplorerCli/wiki/Config_ini#24-tag-flags)
+## [Normal Flags](https://github.com/Dimitrof04/ArtexExplorerCli/wiki/Config_lua#22-normal-flags)
+## [Complax Flags](https://github.com/Dimitrof04/ArtexExplorerCli/wiki/Config_lua#23-complex-flags)
+## [Tag Flags](https://github.com/Dimitrof04/ArtexExplorerCli/wiki/Config_lua#24-tag-flags)
 
 #### ! For the cava tag to work you need to have [Cava Github](https://github.com/karlstav/cava) installed
 
 # Location files
 ### Config File
-#### - **Linux/Termux:** `~/.config/ArtexExplorer/Config.ini`
-#### - **Windows:** `%LOCALAPPDATA%\ArtexExplorer\Config.ini`
-#### - **macOS:** `~/Library/Application Su/ArtexExplorer/Config.ini`
+#### - **Linux/Termux:** `~/.config/ArtexExplorer/Config.lua`
+#### - **Windows:** `%LOCALAPPDATA%\ArtexExplorer\Config.lua`
+#### - **macOS:** `~/Library/Application Su/ArtexExplorer/Config.lua`
 
 ### Fan Languages
 > How to create and translate: [Fan Languages](https://github.com/Dimitrof04/ArtexExplorerCli/wiki/Fan_lang)

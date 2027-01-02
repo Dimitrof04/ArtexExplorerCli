@@ -79,3 +79,9 @@
 + Color Tags!!
 + Theme Select
 + open file with (vim,neovim,vscode)
+
+-- A1.3.7
++ Config.ini > Config.lua
++ AEClib (Lua)
++ New obj : Color Sequence
++ PKGBUILD

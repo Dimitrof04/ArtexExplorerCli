@@ -1,0 +1,57 @@
+# Maintainer: Lua Dimitrof <Dimitrof04>
+# Dont use now
+pkgname=artex-explorer-git
+_reponame=ArtexExplorerCli
+pkgver=A1.3.4.r0.g0000000
+pkgrel=1
+pkgdesc="Terminal file explorer in Rust with TUI, archive and PTY support (latest git commit)"
+arch=('x86_64')
+url="https://github.com/Dimitrof04/ArtexExplorerCli"
+license=('MIT')
+depends=('gcc-libs')
+makedepends=('cargo' 'git')
+optdepends=(
+    'cava: audio visualizer integration inside the explorer'
+    'vim: open and edit files with Vim'
+    'neovim: open and edit files with Neovim'
+    'code: open files and folders in Visual Studio Code'
+    'python: run Python scripts directly from the explorer'
+)
+provides=('ArtexExplorer' 'artex-explorer')
+conflicts=('ArtexExplorer' 'artex-explorer' 'artex-explorer-bin')
+source=("git+${url}.git")
+sha256sums=('SKIP')
+
+pkgver() {
+    cd "${srcdir}/${_reponame}"
+    if git describe --long --tags --abbrev=7 >/dev/null 2>&1; then
+        git describe --long --tags --abbrev=7 | sed 's/\([^-]*-g\)/r\1/;s/-/./g'
+    else
+        printf "r%s.%s" "$(git rev-list --count HEAD)" "$(git rev-parse --short=7 HEAD)"
+    fi
+}
+
+prepare() {
+    cd "${srcdir}/${_reponame}"
+    export CARGO_HOME="${srcdir}/cargo-home"
+    cargo fetch --target "$(rustc -vV | sed -n 's/host: //p')"
+}
+
+build() {
+    cd "${srcdir}/${_reponame}"
+    export CARGO_HOME="${srcdir}/cargo-home"
+    export RUSTUP_TOOLCHAIN=stable
+    cargo build --offline --release --target-dir target
+}
+
+package() {
+    cd "${srcdir}/${_reponame}"
+    install -Dm755 "target/release/ArtexExplorer" "${pkgdir}/usr/bin/ArtexExplorer"
+
+    if [ -f LICENSE ]; then
+        install -Dm644 LICENSE "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE"
+    fi
+    if [ -f README.md ]; then
+        install -Dm644 README.md "${pkgdir}/usr/share/doc/${pkgname}/README.md"
+    fi
+}

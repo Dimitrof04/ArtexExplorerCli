@@ -52,7 +52,7 @@ pub struct App {
 impl App {
     pub fn new(cwd: PathBuf) -> Self {
         let (job_tx, job_rx) = mpsc::channel();
-        let (config, config_err) = match Config::init() {
+        let (mut config, config_err) = match Config::init() {
             Ok(c) => (c, None),
             Err(e) => (
                 Config::with_default("", DEFAULT_CONFIG),
@@ -66,6 +66,7 @@ impl App {
                 .get_or("General", "Language", lang::DEFAULT_LANG)
                 .to_string(),
         );
+        let config_err = config_err.or_else(|| config.take_error());
         let init_status = match (config_err, lang_warn) {
             (Some(e), _) => lang::tf("status.error.config_fallback", &[&e]),
             (None, Some(w)) => w,

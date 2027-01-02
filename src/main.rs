@@ -7,8 +7,8 @@
 //!   term     terminal              safe    isolamento de panics   util  utilidades
 
 mod app;
-mod archive;
 mod config;
+mod archive;
 mod editor;
 mod fsops;
 mod input;

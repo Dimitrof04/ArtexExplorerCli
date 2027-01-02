@@ -24,8 +24,11 @@ pub fn draw(app: &mut App, out: &mut impl Write) -> io::Result<()> {
     let (tw, th) = terminal::size()?;
     let (w, h) = (tw as usize, th as usize);
 
-    // recarrega o Config.ini se o usuário salvou alguma mudança
+    // recarrega o Config.lua se o usuário salvou alguma mudança
     app.config.reload_if_changed();
+    if let Some(e) = app.config.take_error() {
+        app.status = lang::tf("status.error.config_fallback", &[&e]);
+    }
 
     if let Mode::Editor(ed) = &mut app.mode {
         return ed.draw(out, w, h);

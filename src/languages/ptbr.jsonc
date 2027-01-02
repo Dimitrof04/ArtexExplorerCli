@@ -107,7 +107,7 @@
             "program_started": "Programa iniciado",
             "packed": "Criado: {} ({})", // nome, tamanho
             "unpacked": "Descompactado em: {}",
-            "language_changed": "Idioma: {} (para deixar fixo: Language = {} no Config.ini)",
+            "language_changed": "Idioma: {} (para deixar fixo: Language = {} no Config.lua)",
             "command_done": "Comando executado"
         },
         // avisos / andamento

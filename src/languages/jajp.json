@@ -77,7 +77,7 @@
             "program_started": "プログラムを開始しました",
             "packed": "作成しました：{} ({})",
             "unpacked": "展開先：{}",
-            "language_changed": "言語：{}（恒久設定は Config.ini に Language = {}）",
+            "language_changed": "言語：{}（恒久設定は Config.lua に Language = {}）",
             "command_done": "コマンドを実行しました"
         },
         "info": {

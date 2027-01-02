@@ -1,0 +1,27 @@
+# Maintainer: Lua Dimitrof <Dimitrof04>
+# Dont use now
+pkgname=artex-explorer-bin
+_pkgname=ArtexExplorer
+pkgver=A1.3.4
+pkgrel=1
+pkgdesc="Terminal file explorer in Rust with TUI, archive and PTY support (precompiled binary)"
+arch=('x86_64')
+url="https://github.com/Dimitrof04/ArtexExplorerCli"
+license=('MIT')
+depends=('gcc-libs')
+optdepends=(
+    'cava: audio visualizer integration inside the explorer'
+    'vim: open and edit files with Vim'
+    'neovim: open and edit files with Neovim'
+    'code: open files and folders in Visual Studio Code'
+    'python: run Python scripts directly from the explorer'
+)
+provides=("${_pkgname}" 'artex-explorer')
+conflicts=("${_pkgname}" 'artex-explorer' 'artex-explorer-git')
+# Ajuste o nome do arquivo abaixo se o nome na sua Release do GitHub for diferente
+source=("${pkgname}-${pkgver}::${url}/releases/download/${pkgver}/ArtexExplorer")
+sha256sums=('SKIP')
+
+package() {
+    install -Dm755 "${srcdir}/${pkgname}-${pkgver}" "${pkgdir}/usr/bin/ArtexExplorer"
+}

@@ -105,8 +105,9 @@
             "program_started": "Program started",
             "packed": "Created: {} ({})",
             "unpacked": "Extracted to: {}",
-            "language_changed": "Language: {} (to make it permanent: Language = {} in Config.ini)",
-            "command_done": "Command executed"
+            "language_changed": "Language: {} (to make it permanent: Language = {} in Config.lua)",
+            "command_done": "Command executed",
+            "theme_changed": "The theme was changed successfully"
         },
         "info": {
             "busy": "A task is already running",
@@ -142,7 +143,8 @@
             "deleted_with_errors": "{} deleted, {} error(s): {}",
             "pasted_with_errors": "{} copied, {} moved; error: {}",
             "language": "Could not change language: {}",
-            "command_exit": "Command finished with code {}"
+            "command_exit": "Command finished with code {}",
+            "theme": "Error while changing theme"
         }
     }
 }

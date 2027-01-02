@@ -1,0 +1,44 @@
+# Maintainer: Lua Dimitrof <Dimitrof04>
+pkgname=ArtexExplorer-Release
+pkgver=A1.3.4 # LastesReleases
+pkgrel=1
+pkgdesc="Terminal file explorer in Rust with TUI, archive and PTY support"
+arch=('x86_64')
+url="https://github.com/Dimitrof04/ArtexExplorerCli"
+license=('MIT')
+depends=('gcc-libs')
+makedepends=('cargo' 'git')
+optdepends=(
+    'cava: audio visualizer integration inside the explorer'
+    'vim: open and edit files with Vim'
+    'neovim: open and edit files with Neovim'
+    'code: open files and folders in Visual Studio Code'
+    'python: run Python scripts directly from the explorer'
+)
+source=("git+$url.git#tag=$pkgver")
+sha256sums=('SKIP')
+
+prepare() {
+    cd "$srcdir/ArtexExplorerCli"
+    export CARGO_HOME="$srcdir/cargo-home"
+    cargo fetch --target "$(rustc -vV | sed -n 's/host: //p')"
+}
+
+build() {
+    cd "$srcdir/ArtexExplorerCli"
+    export CARGO_HOME="$srcdir/cargo-home"
+    export RUSTUP_TOOLCHAIN=stable
+    cargo build --offline --release --target-dir target
+}
+
+package() {
+    cd "$srcdir/ArtexExplorerCli"
+    install -Dm755 "target/release/ArtexExplorer" "$pkgdir/usr/bin/ArtexExplorer"
+
+    if [ -f LICENSE ]; then
+        install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+    fi
+    if [ -f README.md ]; then
+        install -Dm644 README.md "$pkgdir/usr/share/doc/$pkgname/README.md"
+    fi
+}

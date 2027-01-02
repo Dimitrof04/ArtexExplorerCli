@@ -77,7 +77,7 @@
             "program_started": "程序已启动",
             "packed": "已创建：{} ({})",
             "unpacked": "已解压到：{}",
-            "language_changed": "语言：{}（永久生效请在 Config.ini 中设置 Language = {}）",
+            "language_changed": "语言：{}（永久生效请在 Config.lua 中设置 Language = {}）",
             "command_done": "命令已执行"
         },
         "info": {

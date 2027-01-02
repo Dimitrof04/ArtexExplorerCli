@@ -77,7 +77,7 @@
             "program_started": "Programa iniciado",
             "packed": "Creado: {} ({})",
             "unpacked": "Extraído en: {}",
-            "language_changed": "Idioma: {} (para dejarlo fijo: Language = {} en Config.ini)",
+            "language_changed": "Idioma: {} (para dejarlo fijo: Language = {} en Config.lua)",
             "command_done": "Comando ejecutado"
         },
         "info": {

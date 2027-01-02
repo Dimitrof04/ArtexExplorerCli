@@ -80,6 +80,21 @@ impl Comando {
     }
 }
 
+/// Separa o primeiro argumento, aceitando aspas: "meu arquivo" resto
+fn primeiro_arg(a: &str) -> (&str, &str) {
+    if let Some((nome, resto)) = a.strip_prefix('"').and_then(|s| s.split_once('"')) {
+        return (nome, resto.trim());
+    }
+    let (nome, resto) = a.split_once(' ').unwrap_or((a, ""));
+    (nome, resto.trim())
+}
+
+fn sem_aspas(a: &str) -> &str {
+    a.strip_prefix('"')
+        .and_then(|s| s.strip_suffix('"'))
+        .unwrap_or(a)
+}
+
 type Criar = fn(&str) -> Comando;
 
 /// Nome digitado -> comando. Os nomes ficam em minúsculas.
@@ -96,31 +111,67 @@ pub const COMANDOS_USUARIO: &[(&str, Criar)] = &[
     ("new", |a| if a.is_empty() { Comando::AskNew } else { Comando::New(a.into()) }),
     ("rename", |a| {
         if a.is_empty() {
-            Comando::AskRename
-        } else if let Some((old, new)) = a.split_once(' ') {
-            Comando::Rename(PathBuf::from(old), new.trim().into())
+            return Comando::AskRename;
+        }
+        let (antigo, novo) = primeiro_arg(a);
+        if novo.is_empty() {
+            Comando::Rename(PathBuf::new(), antigo.into()) // item do cursor
         } else {
-            Comando::Rename(PathBuf::new(), a.into())
+            Comando::Rename(PathBuf::from(antigo), sem_aspas(novo).into())
         }
     }),
     ("delete", |a| {
         if a.is_empty() {
             Comando::AskDelete
         } else {
-            Comando::Delete(vec![PathBuf::from(a)])
+            Comando::Delete(vec![PathBuf::from(sem_aspas(a))])
         }
     }),
     ("reload", |_| Comando::Reload),
     ("hidden", |_| Comando::ToggleHidden),
     ("theme", |a| if a.is_empty() { Comando::OpenThemes } else { Comando::SetTheme(a.into()) }),
     ("disks", |_| Comando::OpenDisks),
-    ("lang", |_| Comando::OpenLanguages),
+    ("lang", |a| if a.is_empty() { Comando::OpenLanguages } else { Comando::SetLang(a.into()) }),
+    ("move", |a| Comando::Move(a.parse().unwrap_or(0))),
+    ("first", |_| Comando::First),
+    ("last", |_| Comando::Last),
+    ("shortpath", |_| Comando::ToggleShortPath),
+    ("mark", |_| Comando::Mark(Mark::Select)),
+    ("clearmarks", |_| Comando::ClearMarks),
+    ("open", |_| Comando::Open),
+    ("findhere", |a| if a.is_empty() { Comando::AskFind } else { Comando::FindIn(a.into(), false) }),
+    ("findall", |a| if a.is_empty() { Comando::AskFind } else { Comando::FindIn(a.into(), true) }),
+    ("reveal", |a| Comando::Reveal(PathBuf::from(sem_aspas(a)))),
+    ("themecategory", |a| if a.is_empty() { Comando::OpenThemes } else { Comando::OpenThemeCategory(a.into()) }),
+    ("askcommand", |_| Comando::AskCommand), // o usuário é quem digita
+    ("askartexcommand", |_| Comando::AskArtexCommand),
+    ("open-update-done", |_| Comando::OpenUpdateDone),
+    ("restart", |_| Comando::UpdRestart),
+    ("closemenu", |_| Comando::CloseMenu),
     ("open-update-menu", |_| Comando::OpenUpdate),
     ("update", |_| Comando::UpdInstall),
     ("open-releases", |_| Comando::UpdDowload),
 ];
 
+/// Únicos nomes aceitos de plugins e do AutoStart (sem operações de arquivo).
+const PERMITIDOS_PLUGIN: &[&str] = &[
+    "move", "first", "last", "hidden", "shortpath", "mark", "clearmarks", "open", "reload",
+    "gotodir", "find", "findhere", "findall", "reveal", "theme", "themecategory", "lang",
+    "disks", "askfind", "askgotodir", "askcommand", "askartexcommand", "open-update-menu",
+    "open-update-done", "update", "open-releases", "restart", "closemenu",
+];
+
 impl Comando {
+    /// Como `parse`, mas recusa tudo que não está em `PERMITIDOS_PLUGIN`.
+    pub fn parse_plugin(texto: &str) -> Option<Comando> {
+        let texto = texto.trim().trim_start_matches('/');
+        let nome = texto.split(' ').next().unwrap_or("").to_lowercase();
+        if !PERMITIDOS_PLUGIN.contains(&nome.as_str()) {
+            return None;
+        }
+        Self::parse(texto)
+    }
+
     pub fn parse(texto: &str) -> Option<Comando> {
         let texto = texto.trim().trim_start_matches('/');
         let (nome, args) = texto.split_once(' ').unwrap_or((texto, ""));

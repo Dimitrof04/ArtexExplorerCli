@@ -1,3 +1,5 @@
 /target
 /releases
+/ArtexExplorerCli
 Cargo.lock
+nohub.out

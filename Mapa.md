@@ -33,7 +33,14 @@
 . term.rs (Terminal: entrar/sair do modo "tela cheia" e rodar programas externos)
 . update.rs (Update : Cuida da instalcao e atualizacao)
 # Configuracoes
-. config.rs (o gerenciador do principal Config.ini)
+. config.rs (o gerenciador do principal Config.lua) {
+    . paths.rs: define onde fica o Config.lua no Linux e no Windows.
+    . lua.rs: executa o Lua com a AEClib embutida no binário e lê a tabela Config.
+    . names.rs: traduz os nomes antigos para os do Lua (ex: [Normal] vira Config.Unselected).
+    . themes.rs: converte os temas do themes.jsonc em um bloco Lua no fim do arquivo.
+    . migrate.rs: se ainda não existe Config.lua, aproveita os valores do seu Config.ini.
+    . tests.rs: testa os padrões, os temas, a migração e os erros.
+}
 . lang.rs (o modulo que gerenciar a Traducao)
 # mods de ajuda
 . util.rs (Funções pequenas de apoio (formatação, caminhos). Não dependem de nenhum outro módulo)

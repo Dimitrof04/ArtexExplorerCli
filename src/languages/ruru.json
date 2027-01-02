@@ -77,7 +77,7 @@
             "program_started": "Программа запущена",
             "packed": "Создано: {} ({})",
             "unpacked": "Распаковано в: {}",
-            "language_changed": "Язык: {} (для сохранения: Language = {} в Config.ini)",
+            "language_changed": "Язык: {} (для сохранения: Language = {} в Config.lua)",
             "command_done": "Команда выполнена"
         },
         "info": {

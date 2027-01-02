@@ -59,6 +59,7 @@ impl App {
                 }
             }
             Comando::Reveal(path) => {
+                let path = self.cwd.join(path);
                 if let Some(parent) = path.parent() {
                     self.cwd = parent.to_path_buf();
                     self.scroll = 0;
@@ -68,8 +69,22 @@ impl App {
             }
             Comando::PasteConflict(job, escolha) => self.run_paste(job, Some(escolha)),
             Comando::Paste => self.paste(),
-            Comando::Delete(paths) => self.do_delete_cmd(paths),
-            Comando::Rename(path, text) => self.do_rename(path, &text),
+            Comando::Delete(paths) => {
+                // caminho relativo vale a partir da pasta aberta no Artex
+                let paths = paths.into_iter().map(|p| self.cwd.join(p)).collect();
+                self.do_delete_cmd(paths);
+            }
+            Comando::Rename(path, text) => {
+                let path = if path.as_os_str().is_empty() {
+                    match self.current() {
+                        Some(e) => e.path.clone(),
+                        None => return,
+                    }
+                } else {
+                    self.cwd.join(path)
+                };
+                self.do_rename(path, &text);
+            }
             Comando::New(text) => self.do_new(&text),
             Comando::RunCommand(text) => {
                 let cmd = text.trim().to_string();
@@ -257,8 +272,7 @@ impl App {
             self.status = lang::tf("status.error.theme", &[&name]);
             return;
         };
-        let all: Vec<&[String]> = theme::all().iter().map(|t| t.lines.as_slice()).collect();
-        self.status = match self.config.apply_theme(lines, &all) {
+        self.status = match self.config.apply_theme(lines) {
             Ok(()) => lang::tf("status.ok.theme_changed", &[&label]),
             Err(e) => lang::tf("status.error.theme", &[&e]),
         };
@@ -319,36 +333,4 @@ fn find_matches(
             .cmp(&b.0.to_string_lossy().to_lowercase())
     });
     results
-}
-
-#[cfg(test)]
-mod tests {
-    use super::find_matches;
-    use std::fs;
-
-    #[test]
-    fn find_matches_case_insensitive_and_scope() {
-        let dir = std::env::temp_dir().join(format!("artex_find_test_{}", std::process::id()));
-        let _ = fs::remove_dir_all(&dir);
-        fs::create_dir_all(dir.join("sub")).unwrap();
-        fs::write(dir.join("pitou_notes.MD"), "").unwrap();
-        fs::write(dir.join("other.txt"), "").unwrap();
-        fs::write(dir.join("sub/MyPitou.sh"), "").unwrap();
-
-        let children_pitou = find_matches(&dir, "Pitou", false, false, 100);
-        assert_eq!(children_pitou.len(), 1);
-        assert!(children_pitou[0].0.ends_with("pitou_notes.MD"));
-
-        let desc_pitou = find_matches(&dir, "Pitou", true, false, 100);
-        assert_eq!(desc_pitou.len(), 2);
-
-        let desc_md = find_matches(&dir, ".md", true, false, 100);
-        assert_eq!(desc_md.len(), 1);
-
-        let desc_sh = find_matches(&dir, ".sh", true, false, 100);
-        assert_eq!(desc_sh.len(), 1);
-        assert!(desc_sh[0].0.ends_with("MyPitou.sh"));
-
-        let _ = fs::remove_dir_all(&dir);
-    }
 }

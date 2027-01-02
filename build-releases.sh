@@ -16,7 +16,27 @@ TARGETS=(
   aarch64-unknown-linux-gnu
   aarch64-unknown-linux-musl
   i686-unknown-linux-gnu
+  x86_64-apple-darwin
+  aarch64-apple-darwin
 )
+
+# nome amigavel de cada binario
+release_name() {
+  case "$1" in
+    x86_64-pc-windows-msvc)     echo "WindowsX86_64" ;;
+    i686-pc-windows-msvc)       echo "WindowsX86" ;;
+    aarch64-pc-windows-msvc)    echo "WindowsARM64" ;;
+    x86_64-pc-windows-gnu)      echo "WindowsX86_64-GNU" ;;
+    x86_64-unknown-linux-gnu)   echo "LinuxX86_64" ;;
+    x86_64-unknown-linux-musl)  echo "LinuxX86_64-Musl" ;;
+    aarch64-unknown-linux-gnu)  echo "LinuxARM64" ;;
+    aarch64-unknown-linux-musl) echo "LinuxARM64-Musl" ;;
+    i686-unknown-linux-gnu)     echo "LinuxX86" ;;
+    x86_64-apple-darwin)        echo "MacOSX86_64" ;;
+    aarch64-apple-darwin)       echo "MacOSARM64" ;;
+    *)                          echo "$1" ;;
+  esac
+}
 
 export PATH="${CARGO_HOME:-$HOME/.cargo}/bin:$PATH"
 # cargo-xwin por padrao so baixa x86_64 e aarch64; sem "x86" o i686-msvc falha
@@ -55,10 +75,18 @@ build() {
     *-windows-gnu)  # o zigcc falha no link deste alvo: usa o MinGW-w64
       has x86_64-w64-mingw32-gcc || { echo "error: instale o mingw-w64 (x86_64-w64-mingw32-gcc)"; return 1; }
       cmd=(cargo build); ext=".exe" ;;
+    *-apple-darwin)
+      if [ "$(uname -s)" = Darwin ]; then
+        cmd=(cargo build)  # no Mac, o Xcode ja traz o SDK
+      else
+        # fora do Mac, frameworks (AppKit etc.) exigem o SDK da Apple em SDKROOT
+        [ -n "${SDKROOT:-}" ] || echo "Aviso: SDKROOT nao definido; o link de $t pode falhar."
+        cmd=(cargo zigbuild)
+      fi ;;
     *)              cmd=(cargo zigbuild) ;;
   esac
   "${cmd[@]}" --release --target "$t" || return 1
-  cp -f "${CARGO_TARGET_DIR:-target}/$t/release/$BIN_NAME$ext" "$RELEASES_DIR/ArtexExplorer-$t$ext"
+  cp -f "${CARGO_TARGET_DIR:-target}/$t/release/$BIN_NAME$ext" "$RELEASES_DIR/$BIN_NAME-$(release_name "$t")$ext"
 }
 
 OK=() FAILED=()
